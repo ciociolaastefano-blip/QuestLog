@@ -756,7 +756,7 @@ summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var
 .leaflet-control-zoom a,.leaflet-bar a{background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important}
 .leaflet-control-attribution{background:#0b1114d9!important;color:var(--muted)!important}
 .leaflet-control-attribution a{color:var(--text)!important}
-.pin{width:22px;height:22px;transform:rotate(45deg);background:var(--c);border:3px solid #0b1114;box-shadow:0 0 0 2px var(--c)}
+.pin{width:22px;height:22px;margin:11px;transform:rotate(45deg);background:var(--c);border:3px solid #0b1114;box-shadow:0 0 0 2px var(--c)}
 .me{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:26px solid #fff;filter:drop-shadow(0 0 6px #000)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel)!important;color:var(--text)!important}
 
@@ -785,15 +785,65 @@ nav button[aria-current="page"]{color:var(--accent);border-top-color:var(--accen
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 .toast{position:absolute;left:16px;right:16px;bottom:74px;z-index:3000;background:var(--text);color:var(--bg);padding:12px 14px;border-radius:4px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ----- Versione 2: giornaliere, ricerca, avatar ----- */
+.badge{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--ok);color:var(--ok);border-radius:3px;padding:0 6px;margin:3px 0}
+.btn.icon{padding:0;min-width:44px}
+.actions .btn{padding:0 12px}
+.toggle{display:flex;gap:12px;align-items:center;margin-top:12px;min-height:46px;cursor:pointer;font-weight:600}
+.toggle small{display:block;font-weight:400;color:var(--muted)}
+.toggle input{appearance:none;flex:none;width:52px;height:30px;min-height:0;padding:0;border-radius:15px;background:var(--bg);position:relative;cursor:pointer}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:left .2s}
+.toggle input:checked{background:var(--accent)}
+.toggle input:checked::after{left:25px;background:var(--ink)}
+.search{padding:10px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.search .row{flex-wrap:nowrap}
+.search #btnSearch{flex:none;padding:0 12px;font-size:13px}
+.search .quick .btn{min-height:40px;padding:0 4px;font-size:13px}
+.search #searchMsg:empty,#results:empty{display:none}
+#results{max-height:24vh;overflow-y:auto}
+.place{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-height:44px;margin-top:4px}
+.place span{display:block;font-size:12px;color:var(--muted)}
+.recent{display:flex;gap:6px;overflow-x:auto}
+.recent .place{flex:none;width:auto;max-width:70%}
+.recent .place span{display:none}
+.recent .place b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.credit{font-size:11px;color:var(--muted)}
+.credit a{color:var(--text)}
+.pin.draft{--c:#fff;background:var(--bad)}
+.crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;z-index:900;opacity:.7;
+  background:linear-gradient(#fff,#fff) center/100% 2px no-repeat,linear-gradient(#fff,#fff) center/2px 100% no-repeat}
+.confirm{position:absolute;left:8px;right:8px;bottom:26px;z-index:1100;background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:10px}
+.confirm p{font-size:13px;margin-bottom:8px}
+.avatar-btn{flex:none;background:none;border:0;border-radius:8px;padding:0;line-height:0;transition:transform .1s}
+.avatar-btn:active{transform:scale(.88);background:var(--panel2);box-shadow:0 0 0 3px var(--accent)}
 </style>
 <div id="app">
   <header class="hud" id="hud"></header>
   <main>
     <section class="screen" id="screen-agenda" aria-label="Agenda"></section>
     <section class="screen" id="screen-mappa" aria-label="Mappa" hidden>
+      <div class="search">
+        <form id="fSearch" class="row">
+          <input id="addr" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Indirizzo / Luogo" aria-label="Indirizzo o luogo">
+          <button class="btn" id="btnSearch">Cerca indirizzo</button>
+        </form>
+        <div class="row quick">
+          <button class="btn" data-act="gps">Usa posizione attuale</button>
+          <button class="btn" data-act="center">Piazza pin al centro</button>
+        </div>
+        <p class="sub" id="searchMsg" role="status"></p>
+        <div id="results"></div>
+        <p class="credit">Ricerca Nominatim, dati © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Il testo cercato viene inviato a OSM.</p>
+      </div>
       <div class="map-wrap">
         <div id="map"></div>
         <div class="map-status" id="mapStatus" role="status"></div>
+        <div class="crosshair" aria-hidden="true"></div>
+        <div class="confirm" id="confirm" hidden>
+          <p id="confirmText"></p>
+          <div class="row"><button class="btn" data-act="cancelpin">Annulla</button><button class="btn primary" data-act="usepin">Usa questo punto</button></div>
+        </div>
       </div>
       <div class="map-tools">
         <button class="btn" data-act="locate">La mia posizione</button>
@@ -850,6 +900,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // Evita che un titolo scritto dall'utente venga letto come codice HTML
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const giorno = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+const mezzanotte = ms => new Date(ms).setHours(0, 0, 0, 0);
+const orarioDi = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes()]; };
 const nuovaGiornata = () => ({ data: giorno(), passi: 0, acqua: 0, ore: 0, fatte: 0 });
 
 function datiDemo() {
@@ -862,7 +914,7 @@ function datiDemo() {
   return {
     quests: [
       q('Compra i fiori', 'side', sera, 'Centro', la + .004, ln + .003),
-      q('6 bicchieri d\'acqua', 'opt', sera + 3600e3, 'Casa', la - .003, ln - .004, 'attiva', { acquaRichiesta: 6 }),
+      q('6 bicchieri d\'acqua', 'opt', sera + 3600e3, 'Casa', la - .003, ln - .004, 'attiva', { acquaRichiesta: 6, giornaliera: true, orario: orarioDi(sera + 3600e3), ciclo: mezzanotte(sera + 3600e3) }),
       q('Consegna il report', 'main', sera, 'Lavoro', la + .001, ln - .007),
       q('Turno completato', 'main', sera, 'Lavoro', la + .001, ln - .007, 'completata'),
       q('Chiama la nonna', 'side', ora - 3600e3, 'Casa', null, null, 'fallita')
@@ -876,6 +928,7 @@ function datiDemo() {
     xp: 130,
     stat: { energia: 3, ordine: 6, legami: 2 },
     sbloccati: [],
+    recenti: [],
     equip: { cornice: false, avatar: false, skin: false }
   };
 }
@@ -889,6 +942,13 @@ function carica() {
   return datiDemo();
 }
 let S = carica();
+// Dati salvati dalla versione precedente: aggiunge solo i campi nuovi
+S.recenti = S.recenti || [];
+S.quests.forEach(q => {
+  if (q.acquaRichiesta && q.giornaliera === undefined) {
+    Object.assign(q, { giornaliera: true, orario: orarioDi(q.scadenza), ciclo: mezzanotte(q.scadenza) });
+  }
+});
 function salva() {
   try { localStorage.setItem(CHIAVE, JSON.stringify(S)); }
   catch (e) { memoriaOk = false; }
@@ -898,7 +958,15 @@ function salva() {
 function aggiornaStati() {
   let cambiato = false;
   if (S.oggi.data !== giorno()) { S.oggi = nuovaGiornata(); cambiato = true; }
+  const oggi = mezzanotte(Date.now());
   S.quests.forEach(q => {
+    // Giornaliera di un giorno passato: torna attiva. XP, livello e premi restano.
+    if (q.giornaliera && q.ciclo < oggi) {
+      let t = new Date().setHours(q.orario[0], q.orario[1], 0, 0);
+      if (t <= Date.now()) t = new Date().setHours(23, 59, 59, 0);   // orario già passato: hai fino a sera
+      Object.assign(q, { stato: 'attiva', scadenza: t, ciclo: oggi });
+      cambiato = true;
+    }
     if (q.stato === 'attiva' && q.scadenza <= Date.now()) { q.stato = 'fallita'; cambiato = true; }
   });
   if (cambiato) salva();
@@ -914,6 +982,7 @@ function completa(id) {
   if (!q || q.stato !== 'attiva') return;
   const t = TIPI[q.tipo], prima = livello();
   q.stato = 'completata';
+  q.ciclo = mezzanotte(Date.now());
   S.xp += t.xp;
   S.stat[t.stat] += 1;
   S.oggi.fatte += 1;
@@ -931,7 +1000,7 @@ function completa(id) {
 function rinvia(id, ms) {
   const q = trova(id);
   if (!q) return;
-  q.scadenza = ms; q.stato = 'attiva';
+  q.scadenza = ms; q.stato = 'attiva'; q.ciclo = mezzanotte(ms);
   S.xp = Math.max(0, S.xp - COSTO_RINVIO);   // il profilo non si azzera mai
   salva(); chiudi(); disegna(); avviso(`Quest rinviata (-${COSTO_RINVIO} XP)`);
 }
@@ -967,7 +1036,7 @@ function iconaPremio(id) {
 
 function disegnaHud() {
   const resto = S.xp % XP_PER_LIVELLO;
-  $('#hud').innerHTML = `${avatarSVG()}<div class="hud-main">
+  $('#hud').innerHTML = `<button class="avatar-btn" data-tab="profilo" aria-label="Apri il profilo">${avatarSVG()}</button><div class="hud-main">
     <div class="hud-row"><span>Livello ${livello()}</span><span>${resto} / ${XP_PER_LIVELLO} XP</span></div>
     <div class="bar"><i style="width:${resto / XP_PER_LIVELLO * 100}%"></i></div></div>`;
 }
@@ -992,16 +1061,17 @@ function cartaQuest(q) {
   const t = TIPI[q.tipo];
   const dist = distanza(q);
   let stato = `<span class="timer ${q.scadenza - Date.now() < 3600e3 ? 'urgent' : ''}" data-timer="${q.scadenza}">${tempoRimasto(q.scadenza)}</span>`;
-  if (q.stato === 'completata') stato = '<b class="state-done">Completata</b>';
+  if (q.stato === 'completata') stato = `<b class="state-done">Completata</b>${q.giornaliera ? ' · torna domani' : ''}`;
   if (q.stato === 'fallita') stato = '<b class="state-failed">Fallita</b>';
   let bottoni = '';
   if (q.stato === 'attiva') bottoni = `<button class="btn primary" data-act="done" data-id="${q.id}">Completa +${t.xp} XP</button>`;
   if (q.stato === 'fallita') bottoni = `<button class="btn primary" data-act="postpone" data-id="${q.id}">Rinvia (-${COSTO_RINVIO} XP)</button>`;
-  if (q.lat != null) bottoni += `<button class="btn" data-act="show" data-id="${q.id}">Mappa</button>`;
-  bottoni += `<button class="btn danger" data-act="del" data-id="${q.id}" aria-label="Elimina quest">✕</button>`;
+  bottoni += `<button class="btn icon" data-act="edit" data-id="${q.id}" aria-label="Modifica quest">✎</button>`;
+  if (q.lat != null) bottoni += `<button class="btn icon" data-act="show" data-id="${q.id}" aria-label="Vedi sulla mappa">⌖</button>`;
+  bottoni += `<button class="btn danger icon" data-act="del" data-id="${q.id}" aria-label="Elimina quest">✕</button>`;
   return `<article class="quest ${q.stato === 'completata' ? 'is-done' : ''} ${q.stato === 'fallita' ? 'is-failed' : ''}">
     <div class="quest-top"><span class="gem" style="--c:${t.colore}"></span><div class="quest-info">
-      <h3>${esc(q.titolo)}</h3>
+      <h3>${esc(q.titolo)}</h3>${q.giornaliera ? '<span class="badge">Giornaliera</span>' : ''}
       <p class="meta">${t.nome} · ${esc(q.zona || 'Senza zona')}${dist ? ' · ' + dist : ''}</p>
       <p class="meta">${stato} · ${quando(q.scadenza)}</p>
     </div></div><div class="actions">${bottoni}</div></article>`;
@@ -1044,6 +1114,7 @@ function disegnaProfilo() {
                  : `<p class="sub">${Math.min(o.fatte, p.soglia)} / ${p.soglia} quest</p>`}</div>`;
     }).join('')}</div>
     <h2>Prototipo</h2>
+    ${document.querySelector('link[rel=manifest]') ? '<button class="btn block" data-act="update" style="margin-bottom:8px">Aggiorna app (svuota cache)</button>' : ''}
     <button class="btn block danger" data-act="reset">Reset demo</button>`;
 }
 
@@ -1065,46 +1136,70 @@ const dueCifre = n => String(n).padStart(2, '0');
 const perInput = d => `${d.getFullYear()}-${dueCifre(d.getMonth() + 1)}-${dueCifre(d.getDate())}T${dueCifre(d.getHours())}:${dueCifre(d.getMinutes())}`;
 
 let bozza = {};   // dati della quest che stai scrivendo
-function moduloQuest(punto) {
-  bozza = { tipo: 'side' };
+function nuovaBozza(extra) {
   const scad = new Date(Math.max(new Date().setHours(19, 0, 0, 0), Date.now() + 3600e3));
-  apri(`<form id="fQuest"><h2>Nuova quest</h2>
+  return { id: null, titolo: '', tipo: 'side', scad: perInput(scad), zona: '', lat: '', lng: '', giornaliera: false, ...extra };
+}
+function bozzaDa(q) {
+  return nuovaBozza({ id: q.id, titolo: q.titolo, tipo: q.tipo, scad: perInput(new Date(q.scadenza)), zona: q.zona || '',
+    lat: q.lat ?? '', lng: q.lng ?? '', giornaliera: !!q.giornaliera });
+}
+const luoghi = () => [...S.zone, ...S.recenti];
+function moduloQuest(b) {
+  bozza = b;
+  const q = b.id && trova(b.id);
+  const bloccata = q && q.stato !== 'attiva';   // le fallite si riattivano solo con "Rinvia"
+  apri(`<form id="fQuest"><h2>${q ? 'Modifica quest' : 'Nuova quest'}</h2>
     <label class="f" for="qTitolo">Cosa devi fare?</label>
-    <input id="qTitolo" required maxlength="80" autocomplete="off" placeholder="Es. Porta fuori la carta">
+    <input id="qTitolo" required maxlength="80" autocomplete="off" placeholder="Es. Porta fuori la carta" value="${esc(b.titolo)}">
     <label class="f">Tipo</label>
     <div class="row seg">${Object.entries(TIPI).map(([k, t]) =>
-      `<button type="button" class="chip" data-act="type" data-v="${k}" aria-pressed="${k === 'side'}">${t.nome}</button>`).join('')}</div>
+      `<button type="button" class="chip" data-act="type" data-v="${k}" aria-pressed="${k === b.tipo}">${t.nome}</button>`).join('')}</div>
+    <label class="toggle"><input type="checkbox" id="qDaily" ${b.giornaliera ? 'checked' : ''}><span>Giornaliera<small>Si riattiva ogni giorno alla stessa ora</small></span></label>
     <label class="f" for="qScad">Scadenza</label>
-    <input id="qScad" type="datetime-local" required value="${perInput(scad)}">
-    <div class="row" style="margin-top:8px">
+    <input id="qScad" type="datetime-local" required value="${b.scad}" ${bloccata ? 'disabled' : ''}>
+    ${bloccata ? '' : `<div class="row" style="margin-top:8px">
       <button type="button" class="chip" data-act="when" data-v="1h">Tra 1 ora</button>
       <button type="button" class="chip" data-act="when" data-v="sera">Oggi 19:00</button>
-      <button type="button" class="chip" data-act="when" data-v="domani">Domani 9:00</button></div>
-    <label class="f" for="qLuogo">Luogo salvato</label>
-    <select id="qLuogo"><option value="">${punto ? 'Punto scelto sulla mappa' : 'Nessuno'}</option>
-      ${S.zone.map(z => `<option value="${z.id}">${esc(z.nome)}</option>`).join('')}</select>
-    <details ${punto ? 'open' : ''}><summary>Etichetta e coordinate (opzionali)</summary>
-      <label class="f" for="qZona">Etichetta</label><input id="qZona" maxlength="30" placeholder="Casa, Lavoro, Centro">
-      <div class="row"><div><label class="f" for="qLat">Latitudine</label><input id="qLat" type="number" step="any" min="-90" max="90" value="${punto ? punto.lat.toFixed(5) : ''}"></div>
-      <div><label class="f" for="qLng">Longitudine</label><input id="qLng" type="number" step="any" min="-180" max="180" value="${punto ? punto.lng.toFixed(5) : ''}"></div></div>
+      <button type="button" class="chip" data-act="when" data-v="domani">Domani 9:00</button></div>`}
+    <label class="f" for="qLuogo">Luogo salvato o recente</label>
+    <select id="qLuogo"><option value="">Scegli...</option>
+      ${luoghi().map((z, i) => `<option value="${i}">${esc(z.nome)}</option>`).join('')}</select>
+    <button type="button" class="btn block" data-act="pick" style="margin-top:8px">Cerca indirizzo o scegli sulla mappa</button>
+    <details ${b.lat !== '' ? 'open' : ''}><summary>Etichetta e coordinate (opzionali)</summary>
+      <label class="f" for="qZona">Etichetta</label><input id="qZona" maxlength="40" placeholder="Casa, Lavoro, Centro" value="${esc(b.zona)}">
+      <div class="row"><div><label class="f" for="qLat">Latitudine</label><input id="qLat" type="number" step="any" min="-90" max="90" value="${b.lat}"></div>
+      <div><label class="f" for="qLng">Longitudine</label><input id="qLng" type="number" step="any" min="-180" max="180" value="${b.lng}"></div></div>
     </details>
-    <div class="foot"><button type="button" class="btn" data-act="close">Annulla</button><button class="btn primary">Aggiungi quest</button></div></form>`);
+    <div class="foot"><button type="button" class="btn" data-act="close">Annulla</button><button class="btn primary">${q ? 'Salva modifiche' : 'Aggiungi quest'}</button></div></form>`);
+}
+function leggiModulo() {
+  return { ...bozza, titolo: $('#qTitolo').value.trim(), scad: $('#qScad').value, zona: $('#qZona').value.trim(),
+    lat: $('#qLat').value, lng: $('#qLng').value, giornaliera: $('#qDaily').checked };
 }
 
-function creaQuest() {
-  const titolo = $('#qTitolo').value.trim();
-  const scadenza = new Date($('#qScad').value).getTime();
-  if (!titolo) return avviso('Scrivi un titolo');
-  if (!(scadenza > Date.now())) return avviso('La scadenza deve essere nel futuro');
-  const z = S.zone.find(x => x.id === $('#qLuogo').value);
-  const manuale = $('#qLat').value !== '' && $('#qLng').value !== '';
-  S.quests.push({
-    id: uid(), titolo, tipo: bozza.tipo, scadenza, stato: 'attiva',
-    zona: $('#qZona').value.trim() || (z ? z.nome : ''),
-    lat: manuale ? +$('#qLat').value : z ? z.lat : null,
-    lng: manuale ? +$('#qLng').value : z ? z.lng : null
-  });
-  filtro = 'attiva'; salva(); chiudi(); disegna(); avviso('Quest aggiunta');
+function salvaQuest() {
+  const b = leggiModulo();
+  const q = b.id && trova(b.id);
+  const attiva = !q || q.stato === 'attiva';
+  const scadenza = attiva ? new Date(b.scad).getTime() : q.scadenza;
+  if (!b.titolo) return avviso('Scrivi un titolo');
+  // Una scadenza non modificata è sempre valida
+  if (attiva && !(scadenza > Date.now()) && !(q && b.scad === perInput(new Date(q.scadenza)))) return avviso('La scadenza deve essere nel futuro');
+  const conPunto = b.lat !== '' && b.lng !== '';
+  const dati = { titolo: b.titolo, tipo: b.tipo, scadenza, zona: b.zona, giornaliera: b.giornaliera,
+    lat: conPunto ? +b.lat : null, lng: conPunto ? +b.lng : null };
+  // Se l'orario non cambia, una giornaliera tiene il suo orario abituale (anche dopo un rinvio)
+  if (!q || !q.orario || b.scad !== perInput(new Date(q.scadenza))) dati.orario = orarioDi(scadenza);
+  if (q) {
+    Object.assign(q, dati);
+    if (attiva) q.ciclo = mezzanotte(scadenza);
+    else if (q.ciclo === undefined) q.ciclo = mezzanotte(scadenza);
+  } else {
+    S.quests.push({ id: uid(), stato: 'attiva', ciclo: mezzanotte(scadenza), ...dati });
+    filtro = 'attiva';
+  }
+  aggiornaStati(); salva(); chiudi(); disegna(); avviso(q ? 'Quest aggiornata' : 'Quest aggiunta');
 }
 
 function moduloZona(punto) {
@@ -1129,7 +1224,10 @@ function pannelloZone() {
 }
 
 /* ---------- 5) MAPPA (Leaflet) ---------- */
-let mappa, livelloOggetti, segnaGiocatore, posizione = null, scegliZona = false;
+let mappa, livelloOggetti, posizione = null, scegliZona = false;
+let segnaBozza = null;      // pin provvisorio (ricerca, GPS, centro mappa)
+let dallaForm = null;       // quest in scrittura mentre scegli il punto
+let risultati = [];
 
 function metri(a, b, c, d) {   // formula di Haversine
   const r = x => x * Math.PI / 180;
@@ -1172,7 +1270,8 @@ function creaMappa() {
   livelloOggetti = L.layerGroup().addTo(mappa);
   mappa.on('click', e => {
     if (scegliZona) { scegliZona = false; moduloZona(e.latlng); }
-    else moduloQuest(e.latlng);
+    else if (segnaBozza || dallaForm) mettiPin(e.latlng.lat, e.latlng.lng, segnaBozza ? segnaBozza.nome : '');
+    else moduloQuest(nuovaBozza({ lat: e.latlng.lat.toFixed(5), lng: e.latlng.lng.toFixed(5) }));
   });
   disegnaMappa();
 }
@@ -1180,6 +1279,7 @@ function creaMappa() {
 function disegnaMappa() {
   if (!mappa) return;
   livelloOggetti.clearLayers();
+  Object.keys(pins).forEach(k => delete pins[k]);
   S.zone.forEach(z => {
     L.circle([z.lat, z.lng], { radius: z.raggio, color: '#69d68a', weight: 2, dashArray: '6 6', fillOpacity: .08, interactive: false }).addTo(livelloOggetti);
     // Etichetta sul bordo alto del cerchio, così non copre i pin
@@ -1187,22 +1287,145 @@ function disegnaMappa() {
   });
   S.quests.filter(q => q.stato === 'attiva' && q.lat != null).forEach(q => {
     const t = TIPI[q.tipo];
-    const icona = L.divIcon({ className: '', html: `<div class="pin" style="--c:${t.colore}"></div>`, iconSize: [22, 22] });
-    const m = L.marker([q.lat, q.lng], { icon: icona, title: q.titolo }).addTo(livelloOggetti)
+    const icona = L.divIcon({ className: '', html: `<div class="pin" style="--c:${t.colore}"></div>`, iconSize: [44, 44] });
+    const m = L.marker([q.lat, q.lng], { icon: icona, title: q.titolo, draggable: true, autoPan: true }).addTo(livelloOggetti)
       .bindPopup(`<b>${esc(q.titolo)}</b><br>${t.nome} · ${distanza(q)}<br><button class="btn" data-act="done" data-id="${q.id}" style="margin-top:8px">Completa +${t.xp} XP</button>`);
     pins[q.id] = m;
+    // Trascina il pin: coordinate e distanza si aggiornano subito
+    m.on('dragend', () => {
+      const p = m.getLatLng().wrap();
+      q.lat = +p.lat.toFixed(5); q.lng = +p.lng.toFixed(5);
+      salva(); disegna(); avviso(`Pin spostato: ${distanza(q)}`);
+    });
   });
   const io = L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [22, 26] });
-  segnaGiocatore = L.marker(posizione || CENTRO_DEMO, { icon: io, title: posizione ? 'Tu sei qui' : 'Centro demo', interactive: false }).addTo(livelloOggetti);
+  L.marker(posizione || CENTRO_DEMO, { icon: io, title: posizione ? 'Tu sei qui' : 'Centro demo', interactive: false }).addTo(livelloOggetti);
 }
 const pins = {};
 
-function localizza(silenzioso) {
+/* ----- Pin provvisorio ----- */
+function mettiPin(lat, lng, nome, centra) {
+  togliPin();
+  const icona = L.divIcon({ className: '', html: '<div class="pin draft"></div>', iconSize: [44, 44] });
+  segnaBozza = L.marker([lat, lng], { icon: icona, draggable: true, autoPan: true, zIndexOffset: 1000, title: 'Nuovo punto' }).addTo(mappa);
+  segnaBozza.nome = nome;
+  segnaBozza.on('drag', mostraConferma);
+  if (centra) mappa.setView([lat, lng], 17);
+  mostraConferma();
+}
+function mostraConferma() {
+  const p = segnaBozza.getLatLng();
+  $('#confirmText').textContent = `${segnaBozza.nome || 'Punto scelto'} · ${distanza({ lat: p.lat, lng: p.lng })}`;
+  $('#confirm').hidden = false;
+}
+function togliPin() {
+  if (segnaBozza) { segnaBozza.remove(); segnaBozza = null; }
+  $('#confirm').hidden = true;
+}
+function usaPin() {
+  const p = segnaBozza.getLatLng().wrap(), nome = segnaBozza.nome;
+  const b = dallaForm || nuovaBozza();
+  b.lat = p.lat.toFixed(5); b.lng = p.lng.toFixed(5);
+  if (nome) b.zona = nome.slice(0, 40);
+  dallaForm = null; togliPin(); moduloQuest(b);
+}
+function annullaPin() {
+  togliPin();
+  if (dallaForm) { const b = dallaForm; dallaForm = null; moduloQuest(b); }
+}
+
+/* ----- Ricerca indirizzo (Nominatim) ----- */
+// Ricerche già fatte: restano sul dispositivo, così non si richiedono due volte (regola di Nominatim)
+let cacheRicerche = {};
+try { cacheRicerche = JSON.parse(localStorage.getItem('questlog-ricerche')) || {}; } catch (e) {}
+let ultimaRichiesta = 0, inCorso = false;
+const messaggio = t => $('#searchMsg').textContent = t;
+
+function disegnaRisultati() {
+  const bottoni = (lista, da) => lista.map((r, i) =>
+    `<button type="button" class="place" data-act="place" data-da="${da}" data-i="${i}"><b>${esc(r.nome)}</b><span>${esc(r.dettaglio || '')}</span></button>`).join('');
+  $('#results').innerHTML = risultati.length ? bottoni(risultati, 'ricerca')
+    : S.recenti.length ? '<p class="sub">Recenti</p><div class="recent">' + bottoni(S.recenti, 'recenti') + '</div>' : '';
+}
+
+async function cercaIndirizzo() {
+  const testo = $('#addr').value.trim();
+  if (inCorso) return;
+  if (testo.length < 3) return messaggio('Scrivi almeno 3 caratteri.');
+  const chiave = testo.toLowerCase();
+  if (cacheRicerche[chiave]) return mostraRisultati(cacheRicerche[chiave]);
+  if (!navigator.onLine) return messaggio('Sei offline. Usa un luogo recente o "Pin al centro".');
+  // Almeno 1,1 secondi tra una richiesta e la successiva
+  inCorso = true; $('#btnSearch').disabled = true;
+  const attesa = ultimaRichiesta + 1100 - Date.now();
+  if (attesa > 0) await new Promise(r => setTimeout(r, attesa));
+  messaggio('Cerco...');
+  ultimaRichiesta = Date.now();
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 8000);
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=it&q=' + encodeURIComponent(testo);
+    const r = await fetch(url, { signal: stop.signal, referrerPolicy: 'strict-origin-when-cross-origin' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const lista = (await r.json()).slice(0, 3).map(x => {
+      const parti = x.display_name.split(', ');
+      return { nome: parti.slice(0, 2).join(', '), dettaglio: parti.slice(2, 5).join(', '), lat: +x.lat, lng: +x.lon };
+    });
+    if (lista.length) {
+      cacheRicerche[chiave] = lista;
+      cacheRicerche = Object.fromEntries(Object.entries(cacheRicerche).slice(-30));   // ultime 30
+      try { localStorage.setItem('questlog-ricerche', JSON.stringify(cacheRicerche)); } catch (e) {}
+    }
+    mostraRisultati(lista);
+  } catch (e) {
+    risultati = []; disegnaRisultati();
+    messaggio(e.name === 'AbortError' ? 'Il server non risponde (timeout). Riprova o usa "Pin al centro".'
+      : /http (403|429)/.test(e.message) ? 'Ricerca rifiutata dal server (troppe richieste o blocco). Aspetta un po\' o usa "Pin al centro".'
+      : /http/.test(e.message) ? 'Il servizio ha dato errore. Usa "Pin al centro".'
+      : 'Ricerca non raggiungibile (rete o blocco del browser). Usa "Pin al centro".');
+  } finally {
+    clearTimeout(timer);
+    setTimeout(() => { inCorso = false; $('#btnSearch').disabled = false; }, 1000);
+  }
+}
+function mostraRisultati(lista) {
+  risultati = lista; disegnaRisultati();
+  messaggio(lista.length ? 'Tocca un risultato, poi trascina il pin se serve.'
+    : 'Nessun risultato. Prova senza civico, o sposta la mappa e usa "Pin al centro".');
+}
+function scegliLuogo(da, i) {
+  const luogo = (da === 'ricerca' ? risultati : S.recenti)[i];
+  if (!luogo) return;
+  S.recenti = [luogo, ...S.recenti.filter(r => r.nome !== luogo.nome || r.lat !== luogo.lat)].slice(0, 5);
+  salva(); risultati = []; disegnaRisultati(); messaggio('');
+  mettiPin(luogo.lat, luogo.lng, luogo.nome, true);
+}
+
+function localizza(silenzioso, conPin) {
   if (!navigator.geolocation) return silenzioso || avviso('GPS non disponibile');
   navigator.geolocation.getCurrentPosition(p => {
     posizione = [p.coords.latitude, p.coords.longitude];
-    disegna(); if (mappa) mappa.setView(posizione, 15);
-  }, () => silenzioso || avviso('Posizione non disponibile qui o permesso negato'), { timeout: 8000 });
+    disegna();
+    if (conPin) { mettiPin(posizione[0], posizione[1], '', true); messaggio(''); }
+    else if (mappa && !segnaBozza) mappa.setView(posizione, 15);
+  }, () => { if (!silenzioso) { avviso('Posizione non disponibile qui o permesso negato'); messaggio(''); } }, { timeout: 8000 });
+}
+
+// Dopo un deploy: scarica la versione nuova. I dati in localStorage non si toccano.
+async function aggiornaApp() {
+  try {
+    // Prima controlla che il sito risponda, per non restare senza copia offline
+    const r = await fetch('./index.html', { cache: 'reload' });
+    if (!r.ok) throw new Error();
+    if ('caches' in window) {
+      const nomi = await caches.keys();
+      const miei = nomi.filter(n => n === 'questlog-shell-v1' || n.startsWith('questlog|' + new URL('./', location.href).href));
+      await Promise.all(miei.map(n => caches.delete(n)));
+    }
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update();
+    location.reload();
+  } catch (e) { avviso('Sito non raggiungibile: riprova quando sei online'); }
 }
 
 /* ---------- 6) NAVIGAZIONE, CLICK E AVVIO ---------- */
@@ -1214,6 +1437,7 @@ function vai(nome) {
   $('#fab').hidden = scheda !== 'agenda';
   if (location.hash !== '#' + scheda) { try { history.replaceState(null, '', '#' + scheda); } catch (e) {} }
   if (scheda === 'mappa') {
+    disegnaRisultati();
     if (!mappa) { creaMappa(); localizza(true); }
     else mappa.invalidateSize();
   }
@@ -1222,7 +1446,11 @@ function vai(nome) {
 // Un solo "ascoltatore" per tutti i bottoni: guarda l'attributo data-act
 document.addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]');
-  if (tab) return vai(tab.dataset.tab);
+  if (tab) {
+    dallaForm = null;   // cambiare scheda annulla la scelta del punto
+    togliPin();
+    return vai(tab.dataset.tab);
+  }
   if (e.target.id === 'sheetBg') return chiudi();
   const b = e.target.closest('[data-act]');
   if (!b) return;
@@ -1234,7 +1462,19 @@ document.addEventListener('click', e => {
     return false;
   };
   switch (act) {
-    case 'new': moduloQuest(); break;
+    case 'new': moduloQuest(nuovaBozza()); break;
+    case 'edit': moduloQuest(bozzaDa(trova(id))); break;
+    case 'pick':
+      dallaForm = leggiModulo(); chiudi(); vai('mappa');
+      if (dallaForm.lat !== '' && dallaForm.lng !== '') mettiPin(+dallaForm.lat, +dallaForm.lng, dallaForm.zona, true);
+      messaggio('Cerca un indirizzo o tocca la mappa.');
+      break;
+    case 'place': scegliLuogo(b.dataset.da, +b.dataset.i); break;
+    case 'gps': messaggio('Cerco la posizione...'); localizza(false, true); break;
+    case 'center': { const c = mappa.getCenter(); mettiPin(c.lat, c.lng, ''); messaggio('Pin al centro: trascinalo dove serve.'); break; }
+    case 'usepin': usaPin(); break;
+    case 'cancelpin': annullaPin(); break;
+    case 'update': aggiornaApp(); break;
     case 'close': chiudi(); break;
     case 'done': if (mappa) mappa.closePopup(); completa(id); break;
     case 'filter': filtro = v; disegnaAgenda(); break;
@@ -1268,7 +1508,7 @@ document.addEventListener('click', e => {
       } else cambiaBarra(k, +d);
       break;
     case 'equip': S.equip[v] = !S.equip[v]; salva(); disegna(); break;
-    case 'reset': if (sicuro()) { S = datiDemo(); filtro = 'attiva'; salva(); disegna(); vai('agenda'); avviso('Demo ripristinata'); } break;
+    case 'reset': if (sicuro()) { togliPin(); dallaForm = null; risultati = []; S = datiDemo(); filtro = 'attiva'; salva(); disegna(); vai('agenda'); avviso('Demo ripristinata'); } break;
     case 'locate': localizza(false); break;
     case 'newzone': scegliZona = true; stato('Tocca il centro della nuova zona.'); break;
     case 'zones': pannelloZone(); break;
@@ -1279,13 +1519,20 @@ document.addEventListener('click', e => {
 
 document.addEventListener('submit', e => {
   e.preventDefault();
-  if (e.target.id === 'fQuest') creaQuest();
+  if (e.target.id === 'fQuest') salvaQuest();
+  if (e.target.id === 'fSearch') cercaIndirizzo();   // solo Invio o bottone, mai mentre scrivi
   if (e.target.id === 'fZona') {
     const f = e.target, nome = $('#zNome').value.trim();
     if (!nome) return avviso('Scrivi un nome');
     S.zone.push({ id: uid(), nome, lat: +f.dataset.lat, lng: +f.dataset.lng, raggio: +$('#zRaggio').value });
     salva(); chiudi(); disegnaMappa(); stato('Zona salvata.');
   }
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'qLuogo' || e.target.value === '') return;
+  const z = luoghi()[+e.target.value];
+  $('#qLat').value = z.lat.toFixed(5); $('#qLng').value = z.lng.toFixed(5);
+  $('#qZona').value = z.nome.slice(0, 40);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudi(); });
 
@@ -1299,5 +1546,5 @@ window.addEventListener('hashchange', () => vai(location.hash.slice(1)));
 aggiornaStati(); salva(); disegna();
 vai(location.hash.slice(1));
 </script>
-<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(()=>{});</script>
 </body></html>

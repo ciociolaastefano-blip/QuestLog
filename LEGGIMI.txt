@@ -7,4 +7,8 @@ poi apri http://localhost:8000
 Sul telefono (per installarla e usare il GPS) serve un indirizzo https.
 Gratis: carica questi file su GitHub Pages, poi "Aggiungi a schermata Home".
 
+Pubblicare un aggiornamento su GitHub Pages: carica TUTTI i file nuovi (anche sw.js).
+Dopo un paio di minuti apri l'app e, se vedi la versione vecchia,
+vai in Profilo e tocca "Aggiorna app". I tuoi dati restano.
+
 Aprendo index.html con un doppio clic l'app funziona, ma la mappa resta schematica.
