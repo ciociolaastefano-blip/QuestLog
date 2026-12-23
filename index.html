@@ -736,6 +736,7 @@ h2{font:600 17px/1.2 var(--display);margin:22px 0 10px}
 .sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--panel);border-top:2px solid var(--accent);padding:16px}
 .sheet h2{margin-top:0}
 label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:16px var(--body);resize:vertical}
 input,select{width:100%;min-height:46px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 12px;font-size:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row>*{flex:1;min-width:0}
@@ -820,10 +821,6 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 
 /* ----- Versione 3: contatori, XP distanza, luoghi fissi ----- */
 .xp{font-size:13px;color:var(--accent);margin-top:4px}
-.counter{display:flex;gap:8px;align-items:center;margin-top:10px}
-.counter .btn{flex:1;font-size:22px}
-.counter output{min-width:110px;text-align:center;font:700 20px/1.1 var(--display)}
-.counter small{display:block;font:400 11px var(--body);color:var(--muted)}
 .warn{width:100%;text-align:left;background:none;border:1px solid var(--accent);border-radius:6px;padding:10px 12px;margin-bottom:10px;font-size:13px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .chips .chip{flex:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -848,6 +845,42 @@ input:disabled{opacity:.5}
 .item[aria-pressed="true"] small{color:var(--accent)}
 .item.locked{cursor:default}
 .item.locked svg{filter:grayscale(1);opacity:.35}
+
+/* ----- Versione 5: Indietro ----- */
+.back{align-self:flex-start;min-height:44px;background:none;border:0;padding:0 8px 0 0;color:var(--accent);font-weight:600}
+
+/* ----- Versione 6: card compatte, giorni, note ----- */
+.quest{padding:8px 10px;margin-bottom:8px}
+.q-row{display:flex;gap:8px;align-items:center}
+.q-head{flex:1;min-width:0;display:flex;gap:10px;align-items:flex-start;background:none;border:0;padding:2px 0;min-height:44px;text-align:left}
+.q-head .quest-info{display:block}
+.chev{color:var(--muted);align-self:center}
+.q-head .badge{font-size:10px;margin:0}
+.quick-done{flex:none;width:50px;height:46px;border:0;border-radius:4px;background:var(--accent);color:var(--ink);font:700 17px/1 var(--display)}
+.quick-done small{display:block;font-size:11px}
+.quick-done.retry{background:var(--panel2);color:var(--bad);border:1px solid var(--bad)}
+.q-body{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.q-body .actions{flex-wrap:wrap}
+.q-body .btn{flex:1;min-height:44px}
+.counter{display:flex;gap:6px;align-items:center;margin-top:6px}
+.step{flex:none;width:44px;height:34px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);font-size:20px;line-height:1}
+.meter{flex:1;position:relative;height:22px;background:var(--panel2);border-radius:11px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--side);opacity:.4}
+.meter output{position:relative;display:block;text-align:center;font:700 13px/22px var(--display)}
+h2.day{margin:14px 0 8px;font-size:14px;color:var(--muted)}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;border:1px dashed var(--line);border-radius:4px;padding:6px 8px;margin:8px 0;font-size:13px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.week .chip{padding:0}
+.map-days{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px 0;background:var(--panel);border-top:1px solid var(--line)}
+.map-days .chip{min-height:38px;padding:0 10px;font-size:13px}
+.map-days input{flex:1;width:auto;min-width:120px;min-height:38px;font-size:14px}
+.map-days .sub{width:100%;font-size:11px}
+.map-tools{border-top:0!important}
+.pin.multi{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:9px}
+.pin.multi b{transform:rotate(-45deg);color:var(--ink);font:700 14px var(--display)}
+.leaflet-popup-content select{min-height:40px}
+.leaflet-popup-content .btn{margin-top:8px;width:100%}
+#searchBox{display:flex;flex-direction:column;gap:8px}
 </style>
 <div id="app">
   <header class="hud" id="hud"></header>
@@ -855,6 +888,9 @@ input:disabled{opacity:.5}
     <section class="screen" id="screen-agenda" aria-label="Agenda"></section>
     <section class="screen" id="screen-mappa" aria-label="Mappa" hidden>
       <div class="search">
+        <button type="button" class="back" id="mapBack" data-act="back" hidden>← Indietro</button>
+        <button type="button" class="chip" id="searchToggle" data-act="search">Cerca indirizzo o luogo ▾</button>
+        <div id="searchBox" hidden>
         <form id="fSearch" class="row">
           <input id="addr" type="search" enterkeyhint="search" autocomplete="off" maxlength="120" placeholder="Indirizzo / Luogo" aria-label="Indirizzo o luogo">
           <button class="btn" id="btnSearch">Cerca indirizzo</button>
@@ -866,6 +902,7 @@ input:disabled{opacity:.5}
         <p class="sub" id="searchMsg" role="status"></p>
         <div id="results"></div>
         <p class="credit">Ricerca Nominatim, dati © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Il testo cercato viene inviato a OSM.</p>
+        </div>
       </div>
       <div class="map-wrap">
         <div id="map"></div>
@@ -875,6 +912,13 @@ input:disabled{opacity:.5}
           <p id="confirmText"></p>
           <div class="row"><button class="btn" data-act="cancelpin">Annulla</button><button class="btn primary" data-act="usepin">Usa questo punto</button></div>
         </div>
+      </div>
+      <div class="map-days">
+        <button class="chip" data-act="mapday" data-v="oggi">Oggi</button>
+        <button class="chip" data-act="mapday" data-v="domani">Domani</button>
+        <button class="chip" data-act="mapday" data-v="tutte">Tutte</button>
+        <input type="date" id="mapDate" aria-label="Scegli una data">
+        <span class="sub" id="mapCount"></span>
       </div>
       <div class="map-tools">
         <button class="btn" data-act="locate">La mia posizione</button>
@@ -916,7 +960,7 @@ const TIPI = {
 };
 const XP_PER_LIVELLO = 200;
 const COSTO_RINVIO = 5;
-const OBIETTIVI = { passi: 6000, acqua: 8, ore: 8, quest: 6 };
+const OBIETTIVI = { acqua: 8, ore: 8, quest: 6 };
 const PREMI = [
   { id: 'neon',     soglia: 2, nome: 'Cornice Neon' },
   { id: 'volpe',    soglia: 4, nome: 'Maschera Volpe' },
@@ -938,7 +982,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const giorno = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 const mezzanotte = ms => new Date(ms).setHours(0, 0, 0, 0);
 const orarioDi = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes()]; };
-const nuovaGiornata = () => ({ data: giorno(), passi: 0, acqua: 0, ore: 0, fatte: 0 });
+const nuovaGiornata = () => ({ data: giorno(), acqua: 0, ore: 0, fatte: 0 });
 
 function datiDemo() {
   const ora = Date.now();
@@ -958,7 +1002,7 @@ function datiDemo() {
     zone: [
       { id: uid(), nome: 'Centro', lat: la + .004, lng: ln + .003, raggio: 350 }
     ],
-    oggi: { ...nuovaGiornata(), passi: 2350, acqua: 3, ore: 4, fatte: 1 },
+    oggi: { ...nuovaGiornata(), acqua: 3, ore: 4, fatte: 1 },
     xp: 130,
     stat: { energia: 3, ordine: 6, legami: 2 },
     sbloccati: [],
@@ -1016,12 +1060,16 @@ function aggiornaStati() {
     // Giornaliera di un giorno passato: torna attiva. XP, livello e premi restano.
     if (q.giornaliera && q.ciclo < oggi) {
       let t = new Date().setHours(q.orario[0], q.orario[1], 0, 0);
-      if (t <= Date.now()) t = new Date().setHours(23, 59, 59, 0);   // orario già passato: hai fino a sera
+      if (t <= Date.now() && !q.lavoro) t = new Date().setHours(23, 59, 59, 0);   // orario già passato: hai fino a sera
+      if (q.lavoro) q.pronta = false;
       Object.assign(q, { stato: 'attiva', scadenza: t, ciclo: oggi });
       if (q.contatore) q.contatore.valore = q.contatore.iniziale;
       cambiato = true;
     }
-    if (q.stato === 'attiva' && q.scadenza <= Date.now()) { q.stato = 'fallita'; cambiato = true; }
+    if (q.stato !== 'attiva' || q.scadenza > Date.now()) return;
+    // Il turno di lavoro non fallisce: a fine turno si sblocca la conferma
+    if (!q.lavoro) { q.stato = 'fallita'; cambiato = true; }
+    else if (!q.pronta) { q.pronta = true; cambiato = true; }
   });
   if (cambiato) salva();
   return cambiato;
@@ -1052,10 +1100,23 @@ function testoXP(tipo, lat, lng) {
   return `XP stimato: ${r.xp} = ${r.base} base ${diff < 0 ? '−' : '+'} ${Math.abs(diff)} distanza (${virgola(r.km, 1)} km da casa, ${virgola(r.molt, 2)}x)`;
 }
 
+const oraDi = ms => new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
 /* ---------- 3) AZIONI ---------- */
+// Giorno libero, ferie o malattia: niente XP, niente "Fallita". Domani torna.
+function riposo(id) {
+  const q = trova(id);
+  if (!q?.lavoro) return;
+  if (q.stato === 'riposo') q.stato = 'attiva';
+  else if (q.stato === 'attiva') { q.stato = 'riposo'; q.ciclo = mezzanotte(Date.now()); }
+  aggiornaStati(); salva(); disegna();
+  avviso(q.stato === 'riposo' ? 'Riposo: il turno torna domani' : 'Turno riattivato');
+}
 function completa(id) {
   const q = trova(id);
   if (!q || q.stato !== 'attiva') return;
+  if (futura(q)) return avviso(`Programmata per ${nomeGiorno(q.dal)}: potrai confermarla quel giorno`);
+  if (q.lavoro && Date.now() < q.scadenza) return avviso(`Il turno non è finito: potrai confermare alle ${oraDi(q.scadenza)}`);
   const t = TIPI[q.tipo], prima = livello(), xp = calcoloXP(q.tipo, q.lat, q.lng).xp;
   q.stato = 'completata';
   q.ciclo = mezzanotte(Date.now());
@@ -1092,7 +1153,7 @@ function cambiaBarra(chiave, delta, assoluto) {
   S.oggi[chiave] = Math.max(0, Math.min(chiave === 'ore' ? 24 : 100000, v));
   salva();
   // La quest dell'acqua si completa da sola
-  const pronte = chiave !== 'acqua' ? [] : S.quests.filter(x => x.stato === 'attiva' && x.contatore?.acqua
+  const pronte = chiave !== 'acqua' ? [] : S.quests.filter(x => completabile(x) && x.contatore?.acqua
     && x.contatore.target && S.oggi.acqua >= x.contatore.target);
   if (pronte.length) pronte.forEach(x => completa(x.id)); else disegna();
 }
@@ -1206,45 +1267,87 @@ function quando(ms) {
 }
 
 let filtro = 'attiva';
-function cartaQuest(q) {
-  const t = TIPI[q.tipo];
-  const dist = posizione ? distanza(q) : '';
+const aperte = new Set();   // card espanse
+// Una quest programmata su più giorni si conferma solo dal suo giorno
+const futura = q => !!q.dal && q.dal > mezzanotte(Date.now());
+const completabile = q => q.stato === 'attiva' && !futura(q) && !(q.lavoro && Date.now() < q.scadenza);
+function nomeGiorno(ms) {
+  if (giorno(new Date(ms)) === giorno()) return 'Oggi';
+  if (giorno(new Date(ms)) === giorno(new Date(Date.now() + 864e5))) return 'Domani';
+  return new Date(ms).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function barraContatore(q) {
   const c = q.contatore;
-  let contatore = '';
-  if (c && q.stato === 'attiva') {
-    const v = c.acqua ? S.oggi.acqua : c.valore;
-    contatore = `<div class="counter">
-      <button class="btn" data-act="count" data-id="${q.id}" data-d="-1" aria-label="Togli uno">−</button>
-      <output>${v}${c.target ? ' / ' + c.target : ''}<small>${c.acqua ? 'bicchieri' : c.target && v >= c.target ? 'obiettivo raggiunto' : 'conteggio'}</small></output>
-      <button class="btn" data-act="count" data-id="${q.id}" data-d="1" aria-label="Aggiungi uno">+</button></div>`;
-  }
-  let stato = `<span class="timer ${q.scadenza - Date.now() < 3600e3 ? 'urgent' : ''}" data-timer="${q.scadenza}">${tempoRimasto(q.scadenza)}</span>`;
-  if (q.stato === 'completata') stato = `<b class="state-done">Completata</b>${q.giornaliera ? ' · torna domani' : ''}`;
+  if (!c || q.stato !== 'attiva' || futura(q)) return '';
+  const v = c.acqua ? S.oggi.acqua : c.valore;
+  const tasto = (d, segno, testo) => `<button class="step" data-act="count" data-id="${q.id}" data-d="${d}" aria-label="${testo}">${segno}</button>`;
+  return `<div class="counter">${tasto(-1, '−', 'Togli uno')}
+    <div class="meter"><i style="width:${c.target ? Math.min(100, v / c.target * 100) : 0}%"></i><output>${v}${c.target ? ' / ' + c.target : ''} ${c.acqua ? 'bicchieri' : ''}</output></div>
+    ${tasto(1, '+', 'Aggiungi uno')}</div>`;
+}
+
+function cartaQuest(q) {
+  const t = TIPI[q.tipo], aperta = aperte.has(q.id);
+  const xp = calcoloXP(q.tipo, q.lat, q.lng).xp;
+  const inTurno = q.lavoro && q.stato === 'attiva' && Date.now() < q.scadenza;
+  const conto = `<span class="timer ${!q.lavoro && q.scadenza - Date.now() < 3600e3 ? 'urgent' : ''}" data-timer="${q.scadenza}">${tempoRimasto(q.scadenza)}</span>`;
+  let stato = `${oraDi(q.scadenza)} · ${conto}`;
+  if (futura(q)) stato = `entro le ${oraDi(q.scadenza)}`;
+  if (inTurno) stato = `Si sblocca ${conto}`;
+  if (q.lavoro && q.stato === 'attiva' && !inTurno) stato = '<b class="state-done">Turno finito: conferma</b>';
+  if (q.stato === 'riposo') stato = '<b>Riposo oggi</b>';
+  if (q.stato === 'completata') stato = `<b class="state-done">Completata</b>${q.xpDato ? ' · +' + q.xpDato + ' XP' : ''}`;
   if (q.stato === 'fallita') stato = '<b class="state-failed">Fallita</b>';
-  let bottoni = '';
-  if (q.stato === 'attiva') bottoni = `<button class="btn primary" data-act="done" data-id="${q.id}">Completa +${calcoloXP(q.tipo, q.lat, q.lng).xp} XP</button>`;
-  if (q.stato === 'fallita') bottoni = `<button class="btn primary" data-act="postpone" data-id="${q.id}">Rinvia (-${COSTO_RINVIO} XP)</button>`;
-  bottoni += `<button class="btn icon" data-act="edit" data-id="${q.id}" aria-label="Modifica quest">✎</button>`;
-  if (q.lat != null) bottoni += `<button class="btn icon" data-act="show" data-id="${q.id}" aria-label="Vedi sulla mappa">⌖</button>`;
-  bottoni += `<button class="btn danger icon" data-act="del" data-id="${q.id}" aria-label="Elimina quest">✕</button>`;
-  return `<article class="quest ${q.stato === 'completata' ? 'is-done' : ''} ${q.stato === 'fallita' ? 'is-failed' : ''}">
-    <div class="quest-top"><span class="gem" style="--c:${t.colore}"></span><div class="quest-info">
-      <h3>${esc(q.titolo)}</h3>${q.giornaliera ? '<span class="badge">Giornaliera</span>' : ''}
-      <p class="meta">${t.nome} · ${esc(q.zona || 'Senza zona')}${dist ? ' · ' + dist : ''}</p>
-      <p class="meta">${stato} · ${quando(q.scadenza)}</p>
-      ${q.stato === 'attiva' ? `<p class="xp">${testoXP(q.tipo, q.lat, q.lng)}</p>` : q.stato === 'completata' && q.xpDato ? `<p class="xp">+${q.xpDato} XP</p>` : ''}
-    </div></div>${contatore}<div class="actions">${bottoni}</div></article>`;
+
+  // Azione rapida, visibile anche da chiusa
+  let rapido = '';
+  if (completabile(q)) rapido = `<button class="quick-done" data-act="done" data-id="${q.id}" aria-label="Completa">✓<small>+${xp}</small></button>`;
+  else if (q.stato === 'fallita') rapido = `<button class="quick-done retry" data-act="postpone" data-id="${q.id}" aria-label="Rinvia">↻<small>-${COSTO_RINVIO}</small></button>`;
+
+  let dettagli = '';
+  if (aperta) {
+    const b = (act, testo, extra = '') => `<button class="btn" data-act="${act}" data-id="${q.id}" ${extra}>${testo}</button>`;
+    let bottoni = '';
+    if (q.lavoro && q.stato === 'attiva') bottoni += b('rest', 'Riposo');
+    if (q.stato === 'riposo') bottoni += b('rest', 'Annulla riposo');
+    bottoni += b('edit', 'Modifica');
+    if (q.lat != null) bottoni += b('show', 'Mappa');
+    bottoni += `<button class="btn danger" data-act="del" data-id="${q.id}">Elimina</button>`;
+    if (q.serie) bottoni += `<button class="btn danger" data-act="delserie" data-id="${q.id}">Elimina serie</button>`;
+    dettagli = `<div class="q-body">
+      <p class="meta">${t.nome} · ${esc(q.zona || 'Senza zona')}${posizione && q.lat != null ? ' · ' + distanza(q) : ''}</p>
+      <p class="meta">${q.lavoro ? 'Ogni giorno, fine turno ' + oraDi(q.scadenza) : quando(q.scadenza)}${q.giornaliera && !q.lavoro ? ' · ogni giorno' : ''}</p>
+      ${q.stato === 'attiva' ? `<p class="xp">${testoXP(q.tipo, q.lat, q.lng)}</p>` : ''}
+      ${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}
+      <div class="actions">${bottoni}</div></div>`;
+  }
+  const segni = [q.lavoro ? 'Lavoro' : q.giornaliera ? 'Giornaliera' : '', q.serie ? 'Più giorni' : '', q.note ? 'Note' : '']
+    .filter(Boolean).map(s => `<span class="badge">${s}</span>`).join(' ');
+  return `<article class="quest ${q.stato === 'completata' ? 'is-done' : ''} ${q.stato === 'fallita' ? 'is-failed' : ''}" data-q="${q.id}">
+    <div class="q-row"><button class="q-head" data-act="expand" data-id="${q.id}" aria-expanded="${aperta}">
+      <span class="gem" style="--c:${t.colore}"></span><span class="quest-info"><h3>${esc(q.titolo)}</h3>
+      <span class="meta">${stato}</span> ${segni}</span><span class="chev">${aperta ? '▴' : '▾'}</span></button>${rapido}</div>
+    ${barraContatore(q)}${dettagli}</article>`;
 }
 function disegnaAgenda() {
   const nomi = { attiva: 'Attive', completata: 'Completate', fallita: 'Fallite' };
-  const lista = S.quests.filter(q => q.stato === filtro).sort((a, b) => a.scadenza - b.scadenza);
+  const nel = (q, k) => q.stato === k || (k === 'attiva' && q.stato === 'riposo');
+  const lista = S.quests.filter(q => nel(q, filtro)).sort((a, b) => a.scadenza - b.scadenza);
   const vuoto = { attiva: 'Nessuna quest attiva. Tocca "+ Nuova quest".', completata: 'Ancora niente di completato.', fallita: 'Nessuna quest fallita.' };
+  let ultimo = '';
+  const carte = lista.map(q => {
+    const g = filtro === 'attiva' ? nomeGiorno(q.scadenza) : '';
+    const titolo = g && g !== ultimo ? `<h2 class="day">${g}</h2>` : '';
+    ultimo = g;
+    return titolo + cartaQuest(q);
+  }).join('');
   $('#screen-agenda').innerHTML = `<h1>Quest Log</h1>
     <p class="sub">${S.oggi.fatte} completate oggi${memoriaOk ? '' : '. Attenzione: questo browser non salva i dati.'}</p>
     <div class="filters">${Object.keys(nomi).map(k =>
-      `<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${k === filtro}">${nomi[k]} ${S.quests.filter(q => q.stato === k).length}</button>`).join('')}</div>
+      `<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${k === filtro}">${nomi[k]} ${S.quests.filter(q => nel(q, k)).length}</button>`).join('')}</div>
     ${S.fissi.casa ? '' : '<button class="warn" data-tab="profilo">Imposta CASA nel Profilo per avere il bonus distanza. Ora gli XP sono quelli base.</button>'}
-    ${lista.map(cartaQuest).join('') || `<p class="empty">${vuoto[filtro]}</p>`}`;
+    ${carte || `<p class="empty">${vuoto[filtro]}</p>`}`;
 }
 
 function disegnaProfilo() {
@@ -1263,7 +1366,6 @@ function disegnaProfilo() {
       `<div class="card"><b>${S.stat[k]}</b><span class="sub">${k[0].toUpperCase() + k.slice(1)}</span></div>`).join('')}</div>
     <p class="sub">Main dà Ordine, Side dà Legami, Opzionale dà Energia.</p>
     <h2>Oggi</h2>
-    ${barra('Passi', 'passi', o.passi, '#69d68a', `<div class="row"><input id="passiIn" type="number" inputmode="numeric" min="0" placeholder="Totale passi" aria-label="Totale passi di oggi">${btn('passi', 'set', 'Salva')}${btn('passi', 500, '+500')}</div>`)}
     ${barra('Bicchieri d\'acqua', 'acqua', o.acqua, '#4cc7e8', `<div class="row">${btn('acqua', -1, '-1')}${btn('acqua', 1, '+1 bicchiere')}</div>`)}
     ${barra('Ore lavorate o attive', 'ore', o.ore, '#f2b33d', `<div class="row">${btn('ore', -0.5, '-30 min')}${btn('ore', 0.5, '+30 min')}</div>`)}
     ${barra('Obiettivi completati', 'quest', o.fatte, '#b58cf0', '')}
@@ -1294,7 +1396,7 @@ function disegna() {
 }
 
 /* ----- Pannelli dal basso ----- */
-function apri(html) { $('#sheet').innerHTML = html; $('#sheetBg').hidden = false; $('#sheet').scrollTop = 0; }
+function apri(html) { $('#sheet').innerHTML = '<button type="button" class="back" data-act="back">← Indietro</button>' + html; $('#sheetBg').hidden = false; $('#sheet').scrollTop = 0; }
 function chiudi() { $('#sheetBg').hidden = true; }
 let tAvviso;
 function avviso(testo) {
@@ -1308,11 +1410,12 @@ const perInput = d => `${d.getFullYear()}-${dueCifre(d.getMonth() + 1)}-${dueCif
 let bozza = {};   // dati della quest che stai scrivendo
 function nuovaBozza(extra) {
   const scad = new Date(Math.max(new Date().setHours(19, 0, 0, 0), Date.now() + 3600e3));
-  return { id: null, titolo: '', tipo: 'side', scad: perInput(scad), zona: '', lat: '', lng: '', giornaliera: false, cont: false, cAcqua: false, cTarget: '', cValore: 0, sblocca: false, ...extra };
+  return { id: null, titolo: '', tipo: 'side', scad: perInput(scad), zona: '', lat: '', lng: '', giornaliera: false, note: '', multi: false, fino: '', giorni: [0, 1, 2, 3, 4, 5, 6], lavoro: false, chiusura: '18:00', cont: false, cAcqua: false, cTarget: '', cValore: 0, sblocca: false, ...extra };
 }
 function bozzaDa(q) {
-  return nuovaBozza({ id: q.id, titolo: q.titolo, tipo: q.tipo, scad: perInput(new Date(q.scadenza)), zona: q.zona || '',
-    lat: q.lat ?? '', lng: q.lng ?? '', giornaliera: !!q.giornaliera,
+  return nuovaBozza({ id: q.id, titolo: q.titolo, tipo: q.tipo, note: q.note || '', scad: perInput(new Date(q.scadenza)), zona: q.zona || '',
+    lat: q.lat ?? '', lng: q.lng ?? '', giornaliera: !!q.giornaliera, lavoro: !!q.lavoro,
+    chiusura: q.orario ? q.orario.map(dueCifre).join(':') : '18:00',
     cont: !!q.contatore, cAcqua: !!q.contatore?.acqua, cTarget: q.contatore?.target ?? '',
     cValore: q.contatore?.valore ?? 0 });
 }
@@ -1342,8 +1445,11 @@ function cartaFissi() {
     const stato = !f ? 'Non impostato. La prima volta non fa partire il blocco.'
       : fino ? `Bloccato. Potrai cambiarlo dal ${dataBreve(fino)}.`
       : 'Puoi cambiarlo ora. Dopo il cambio resta bloccato 30 giorni.';
-    return `<div class="card"><b>${k.toUpperCase()}</b>${f ? ' · ' + esc(f.nome) : ''}<p class="sub">${stato}</p>
-      <button class="btn block" data-act="fisso" data-v="${k}" ${fino ? 'disabled' : ''} style="margin-top:8px">${f ? 'Modifica' : 'Imposta'} ${k.toUpperCase()}</button></div>`;
+    return `<div class="card"><b>${k.toUpperCase()}</b>
+      ${f ? `<p>${esc(f.indirizzo || 'Indirizzo non ancora disponibile')}</p>` : ''}<p class="sub">${stato}</p>
+      ${f ? `<div class="row" style="margin-top:8px">${f.indirizzo ? '' : `<button class="btn" data-act="findaddr" data-v="${k}">Trova indirizzo</button>`}
+        <button class="btn" data-act="editaddr" data-v="${k}">Correggi testo</button></div>` : ''}
+      <button class="btn block" data-act="fisso" data-v="${k}" ${fino ? 'disabled' : ''} style="margin-top:8px">${f ? 'Cambia posizione' : 'Imposta ' + k.toUpperCase()}</button></div>`;
   }).join('');
 }
 function cartaRecenti() {
@@ -1357,25 +1463,37 @@ function moduloQuest(b) {
   const q = b.id && trova(b.id);
   const bloccata = q && q.stato !== 'attiva';   // le fallite si riattivano solo con "Rinvia"
   const pinFisso = q && q.lat != null && !b.sblocca;   // il pin confermato si sposta solo su richiesta
+  const puoLavoro = q?.lavoro || (!bloccata && !S.quests.some(x => x.lavoro));   // una sola quest Lavoro
   apri(`<form id="fQuest"><h2>${q ? 'Modifica quest' : 'Nuova quest'}</h2>
     <label class="f" for="qTitolo">Cosa devi fare?</label>
     <input id="qTitolo" required maxlength="80" autocomplete="off" placeholder="Es. Porta fuori la carta" value="${esc(b.titolo)}">
     <label class="f">Tipo</label>
     <div class="row seg">${Object.entries(TIPI).map(([k, t]) =>
       `<button type="button" class="chip" data-act="type" data-v="${k}" aria-pressed="${k === b.tipo}">${t.nome}</button>`).join('')}</div>
+    ${puoLavoro ? `<label class="toggle"><input type="checkbox" id="qWork" ${b.lavoro ? 'checked' : ''}><span>Turno di lavoro<small>Ricorrente: si conferma solo a fine turno</small></span></label>` : ''}
+    <div id="boxTurno" ${b.lavoro ? '' : 'hidden'}><label class="f" for="qChiusura">Orario di chiusura turno</label><input id="qChiusura" type="time" value="${b.chiusura}">
+      <p class="sub">Se non hai ancora un pin, usa il luogo LAVORO.</p></div>
+    <div id="boxQuando" ${b.lavoro ? 'hidden' : ''}>
     <label class="toggle"><input type="checkbox" id="qDaily" ${b.giornaliera ? 'checked' : ''}><span>Giornaliera<small>Si riattiva ogni giorno alla stessa ora</small></span></label>
     <label class="f" for="qScad">Scadenza</label>
-    <input id="qScad" type="datetime-local" required value="${b.scad}" ${bloccata ? 'disabled' : ''}>
+    <input id="qScad" type="datetime-local" value="${b.scad}" ${bloccata ? 'disabled' : ''}>
     ${bloccata ? '' : `<div class="row" style="margin-top:8px">
       <button type="button" class="chip" data-act="when" data-v="1h">Tra 1 ora</button>
       <button type="button" class="chip" data-act="when" data-v="sera">Oggi 19:00</button>
       <button type="button" class="chip" data-act="when" data-v="domani">Domani 9:00</button></div>`}
+    ${q ? '' : `<label class="toggle"><input type="checkbox" id="qMulti" ${b.multi ? 'checked' : ''}><span>Programma su più giorni<small>Dal giorno della scadenza, alla stessa ora</small></span></label>
+    <div id="boxMulti" ${b.multi ? '' : 'hidden'}><label class="f" for="qFino">Fino al (massimo 31 giorni)</label><input id="qFino" type="date" value="${b.fino}">
+      <div class="week">${[['L', 1], ['M', 2], ['M', 3], ['G', 4], ['V', 5], ['S', 6], ['D', 0]].map(([l, n]) =>
+        `<button type="button" class="chip" data-act="weekday" data-n="${n}" aria-pressed="${b.giorni.includes(n)}">${l}</button>`).join('')}</div></div>`}
+    </div>
     <label class="toggle"><input type="checkbox" id="qCont" ${b.cont ? 'checked' : ''}><span>Abilita contatore +/-<small>Per bicchieri, colli, oggetti</small></span></label>
     <div id="contBox" ${b.cont ? '' : 'hidden'}>
       <div class="row"><div><label class="f" for="qTarget">Obiettivo (opzionale)</label><input id="qTarget" type="number" inputmode="numeric" min="1" step="1" value="${b.cTarget}"></div>
       <div><label class="f" for="qValore">${q ? 'Valore attuale' : 'Valore iniziale'}</label><input id="qValore" type="number" inputmode="numeric" min="0" step="1" value="${b.cValore}"></div></div>
       <label class="check"><input type="checkbox" id="qAcqua" ${b.cAcqua ? 'checked' : ''}> Sono bicchieri d'acqua (contatore del Profilo)</label>
     </div>
+    <label class="f" for="qNote">Note (opzionali)</label>
+    <textarea id="qNote" maxlength="500" rows="3" placeholder="Es. citofono 3, portare la ricevuta">${esc(b.note)}</textarea>
     <p class="xp" id="qXP"></p>
     ${pinFisso ? `<p class="f">Pin bloccato${b.zona ? ': ' + esc(b.zona) : ''}</p>
       <button type="button" class="btn block" data-act="unlock">Riposiziona pin</button>
@@ -1397,6 +1515,9 @@ function anteprimaXP() {
 function leggiModulo() {
   return { ...bozza, titolo: $('#qTitolo').value.trim(), scad: $('#qScad').value, zona: $('#qZona').value.trim(),
     lat: $('#qLat').value, lng: $('#qLng').value, giornaliera: $('#qDaily').checked,
+    note: $('#qNote').value.trim(), multi: !!$('#qMulti')?.checked, fino: $('#qFino')?.value || '',
+    giorni: [...document.querySelectorAll('[data-act=weekday][aria-pressed=true]')].map(x => +x.dataset.n),
+    lavoro: !!$('#qWork')?.checked, chiusura: $('#qChiusura').value,
     cont: $('#qCont').checked, cAcqua: $('#qAcqua').checked, cTarget: $('#qTarget').value, cValore: $('#qValore').value };
 }
 
@@ -1404,20 +1525,46 @@ function salvaQuest() {
   const b = leggiModulo();
   const q = b.id && trova(b.id);
   const attiva = !q || q.stato === 'attiva';
-  const scadenza = attiva ? new Date(b.scad).getTime() : q.scadenza;
+  let scadenza = attiva ? new Date(b.scad).getTime() : q.scadenza;
+  if (b.lavoro) {
+    if (!b.chiusura) return avviso('Scegli l\'orario di chiusura');
+    const [h, m] = b.chiusura.split(':').map(Number);
+    scadenza = new Date().setHours(h, m, 0, 0);
+    b.giornaliera = true;
+    if (b.lat === '' && S.fissi.lavoro) { b.lat = S.fissi.lavoro.lat; b.lng = S.fissi.lavoro.lng; b.zona = b.zona || 'LAVORO'; }
+  }
   if (!b.titolo) return avviso('Scrivi un titolo');
   // Una scadenza non modificata è sempre valida
-  if (attiva && !(scadenza > Date.now()) && !(q && b.scad === perInput(new Date(q.scadenza)))) return avviso('La scadenza deve essere nel futuro');
+  if (attiva && !b.lavoro && !(scadenza > Date.now()) && !(q && b.scad === perInput(new Date(q.scadenza)))) return avviso('La scadenza deve essere nel futuro');
   const conPunto = b.lat !== '' && b.lng !== '';
-  const dati = { titolo: b.titolo, tipo: b.tipo, scadenza, zona: b.zona, giornaliera: b.giornaliera,
+  const dati = { note: b.note, titolo: b.titolo, tipo: b.tipo, scadenza, zona: b.zona, giornaliera: b.giornaliera, lavoro: b.lavoro, pronta: b.lavoro && scadenza <= Date.now(),
     lat: conPunto ? +b.lat : null, lng: conPunto ? +b.lng : null };
   const valore = Math.max(0, Math.round(+b.cValore || 0));
   dati.contatore = b.cont ? { acqua: b.cAcqua, target: +b.cTarget >= 1 ? Math.round(+b.cTarget) : null,
     valore, iniziale: q?.contatore ? q.contatore.iniziale : valore } : null;
+  // Più giorni: una quest separata per ogni data scelta
+  let date = null;
+  if (!q && b.multi && !b.lavoro) {
+    if (b.giornaliera) return avviso('Scegli "Giornaliera" oppure "più giorni"');
+    const fine = new Date(b.fino + 'T23:59').getTime();
+    if (!(fine >= scadenza)) return avviso('Scegli la data "Fino al"');
+    if (fine - mezzanotte(scadenza) > 31 * 864e5) return avviso('Massimo 31 giorni');
+    date = [];
+    for (let d = new Date(scadenza); d.getTime() <= fine; d.setDate(d.getDate() + 1)) {
+      if (b.giorni.includes(d.getDay())) date.push(d.getTime());
+    }
+    if (!date.length) return avviso('Nessun giorno della settimana scelto in questo periodo');
+  }
   if (conPunto) ricorda(b.zona, +b.lat, +b.lng);
   // Se l'orario non cambia, una giornaliera tiene il suo orario abituale (anche dopo un rinvio)
-  if (!q || !q.orario || b.scad !== perInput(new Date(q.scadenza))) dati.orario = orarioDi(scadenza);
-  if (q) {
+  if (b.lavoro || !q || !q.orario || b.scad !== perInput(new Date(q.scadenza))) dati.orario = orarioDi(scadenza);
+  if (date) {
+    const serie = uid();
+    date.forEach(t => S.quests.push({ ...dati, id: uid(), serie, stato: 'attiva', scadenza: t, dal: mezzanotte(t), ciclo: mezzanotte(t),
+      orario: orarioDi(t), contatore: dati.contatore && { ...dati.contatore } }));
+    filtro = 'attiva';
+  } else if (q) {
+    if (q.serie) dati.dal = mezzanotte(scadenza);
     Object.assign(q, dati);
     if (attiva) q.ciclo = mezzanotte(scadenza);
     else if (q.ciclo === undefined) q.ciclo = mezzanotte(scadenza);
@@ -1425,7 +1572,7 @@ function salvaQuest() {
     S.quests.push({ id: uid(), stato: 'attiva', ciclo: mezzanotte(scadenza), ...dati });
     filtro = 'attiva';
   }
-  aggiornaStati(); salva(); chiudi(); disegna(); avviso(q ? 'Quest aggiornata' : 'Quest aggiunta');
+  aggiornaStati(); salva(); chiudi(); disegna(); avviso(q ? 'Quest aggiornata' : date ? `${date.length} quest programmate` : 'Quest aggiunta');
 }
 
 function moduloZona(punto) {
@@ -1468,7 +1615,17 @@ function distanza(q) {
   const testo = m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
   return `circa ${testo} ${posizione ? 'da te' : 'dal centro demo'}`;
 }
-const stato = t => $('#mapStatus').textContent = t;
+let tStato;
+function stato(t) {   // avviso sulla mappa: sparisce da solo per non coprire i pin
+  const el = $('#mapStatus'); el.textContent = t; el.hidden = false;
+  clearTimeout(tStato); tStato = setTimeout(() => el.hidden = true, 4000);
+}
+let ricercaAperta = false;   // il pannello di ricerca si apre solo quando serve
+function aggiornaRicerca() {
+  const aperta = ricercaAperta || !!dallaForm || !!perFisso;
+  $('#searchBox').hidden = !aperta;
+  $('#searchToggle').textContent = aperta ? 'Chiudi ricerca ▴' : 'Cerca indirizzo o luogo ▾';
+}
 
 function creaMappa() {
   mappa = L.map('map', { zoomControl: false }).setView(posizione || CENTRO_DEMO, 15);
@@ -1495,6 +1652,8 @@ function creaMappa() {
     tile.addTo(mappa);
   }
   livelloOggetti = L.layerGroup().addTo(mappa);
+  mappa.on('popupopen', () => $('#mapStatus').hidden = true);
+  mappa.on('zoomend', disegnaMappa);   // i gruppi dipendono dallo zoom
   mappa.on('click', e => {
     if (scegliZona) { scegliZona = false; moduloZona(e.latlng); }
     else if (segnaBozza || dallaForm || perFisso) mettiPin(e.latlng.lat, e.latlng.lng, segnaBozza ? segnaBozza.nome : '');
@@ -1512,12 +1671,26 @@ function disegnaMappa() {
     // Etichetta sul bordo alto del cerchio, così non copre i pin
     L.tooltip({ permanent: true, direction: 'center' }).setLatLng([z.lat + z.raggio / 111320, z.lng]).setContent(esc(z.nome)).addTo(livelloOggetti);
   });
-  S.quests.filter(q => q.stato === 'attiva' && q.lat != null).forEach(q => {
-    const t = TIPI[q.tipo];
-    const icona = L.divIcon({ className: '', html: `<div class="pin" style="--c:${t.colore}"></div>`, iconSize: [44, 44] });
-    const m = L.marker([q.lat, q.lng], { icon: icona, title: q.titolo, draggable: false }).addTo(livelloOggetti)
-      .bindPopup(`<b>${esc(q.titolo)}</b><br>${t.nome} · ${distanza(q)}<br><button class="btn" data-act="done" data-id="${q.id}" style="margin-top:8px">Completa +${calcoloXP(q.tipo, q.lat, q.lng).xp} XP</button>`);
-    pins[q.id] = m;
+  // Filtro per giorno
+  const conPin = S.quests.filter(q => q.stato === 'attiva' && q.lat != null);
+  const visibili = conPin.filter(nelGiorno);
+  document.querySelectorAll('[data-act=mapday]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === giornoMappa));
+  $('#mapDate').value = /^\d/.test(giornoMappa) ? giornoMappa : '';
+  $('#mapCount').textContent = `${visibili.length} di ${conPin.length} pin`;
+  // Pin a meno di 30 pixel l'uno dall'altro finiscono nello stesso gruppo
+  const gruppi = [];
+  visibili.forEach(q => {
+    const punto = mappa.project([q.lat, q.lng], mappa.getZoom());
+    const g = gruppi.find(g => g.punto.distanceTo(punto) < 30);
+    if (g) g.lista.push(q); else gruppi.push({ punto, lista: [q] });
+  });
+  gruppi.forEach(({ lista }) => {
+    const q = lista[0], molti = lista.length > 1;
+    const icona = L.divIcon({ className: '', html: `<div class="pin ${molti ? 'multi' : ''}" style="--c:${TIPI[q.tipo].colore}">${molti ? `<b>${lista.length}</b>` : ''}</div>`, iconSize: [44, 44] });
+    const m = L.marker([q.lat, q.lng], { icon: icona, title: molti ? `${lista.length} quest qui` : q.titolo, draggable: false }).addTo(livelloOggetti);
+    m.scelto = q.id;
+    m.bindPopup(() => popupPin(lista, m.scelto), { minWidth: 210 });
+    lista.forEach(x => pins[x.id] = m);
   });
   ['casa', 'lavoro'].forEach(k => {
     const f = S.fissi[k];
@@ -1529,13 +1702,84 @@ function disegnaMappa() {
   L.marker(posizione || CENTRO_DEMO, { icon: io, title: posizione ? 'Tu sei qui' : 'Centro demo', interactive: false }).addTo(livelloOggetti);
 }
 const pins = {};
+let giornoMappa = 'oggi';   // 'oggi', 'domani', 'tutte' oppure 'AAAA-MM-GG'
+function nelGiorno(q) {
+  if (giornoMappa === 'tutte') return true;
+  const oggi = mezzanotte(Date.now());
+  const scelto = giornoMappa === 'oggi' ? oggi : giornoMappa === 'domani' ? mezzanotte(oggi + 36 * 3600e3)
+    : new Date(giornoMappa + 'T00:00').getTime();
+  return q.giornaliera ? scelto >= oggi : mezzanotte(q.scadenza) === scelto;
+}
+function dettaglioPin(q) {
+  return `<b>${esc(q.titolo)}</b><br>${TIPI[q.tipo].nome} · ${nomeGiorno(q.scadenza)} ${oraDi(q.scadenza)}<br>${distanza(q)}
+    ${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}
+    ${completabile(q) ? `<button class="btn" data-act="done" data-id="${q.id}">Completa +${calcoloXP(q.tipo, q.lat, q.lng).xp} XP</button>` : '<p class="sub">Non ancora confermabile</p>'}`;
+}
+// Con più pin sovrapposti: menu a tendina per scegliere la quest
+function popupPin(lista, scelto) {
+  const q = lista.find(x => x.id === scelto) || lista[0];
+  if (lista.length === 1) return dettaglioPin(q);
+  return `<label class="f">${lista.length} quest in questo punto</label>
+    <select class="pin-select">${lista.map(x => `<option value="${x.id}" ${x === q ? 'selected' : ''}>${esc(x.titolo)} · ${nomeGiorno(x.scadenza)}</option>`).join('')}</select>
+    <div class="pin-body">${dettaglioPin(q)}</div>`;
+}
+
+/* ----- Indirizzi leggibili (senza CAP) ----- */
+// Tutte le richieste a Nominatim passano da qui: una alla volta, almeno 1,1 s tra l'una e l'altra
+let coda = Promise.resolve();
+function chiamaNominatim(url) {
+  const turno = coda.then(async () => {
+    const attesa = ultimaRichiesta + 1100 - Date.now();
+    if (attesa > 0) await new Promise(r => setTimeout(r, attesa));
+    ultimaRichiesta = Date.now();
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    try {
+      const r = await fetch(url, { signal: stop.signal, referrerPolicy: 'strict-origin-when-cross-origin' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  });
+  coda = turno.catch(() => {});
+  return turno;
+}
+// "Via, civico, comune": il CAP non viene mai preso
+function formattaIndirizzo(a = {}) {
+  const via = a.road || a.pedestrian || a.footway || a.square || a.neighbourhood || a.hamlet;
+  const comune = a.city || a.town || a.village || a.municipality;
+  return [via, a.house_number, comune].filter(Boolean).join(', ');
+}
+const indirizziGiaProvati = new Set();
+async function trovaIndirizzo(lat, lng) {
+  const x = await chiamaNominatim(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=18&lat=${lat}&lon=${lng}`);
+  return formattaIndirizzo(x.address);
+}
+// Completa CASA / LAVORO salvati senza indirizzo (un solo tentativo automatico)
+async function completaFisso(k, manuale) {
+  const f = S.fissi[k];
+  if (!f || f.indirizzo || (!manuale && indirizziGiaProvati.has(k))) return;
+  if (!navigator.onLine) { if (manuale) avviso('Sei offline'); return; }
+  indirizziGiaProvati.add(k);
+  try {
+    const testo = await trovaIndirizzo(f.lat, f.lng);
+    if (testo && S.fissi[k] === f) { f.indirizzo = testo; salva(); disegnaProfilo(); }
+    else if (manuale) avviso('Indirizzo non trovato: scrivilo a mano');
+  } catch (e) { if (manuale) avviso('Ricerca non riuscita: scrivilo a mano'); }
+}
+
+function aggiornaIndietro() {
+  aggiornaRicerca();
+  $('#mapBack').hidden = !(dallaForm || perFisso || scegliZona || segnaBozza);
+}
 
 /* ----- Pin provvisorio ----- */
-function mettiPin(lat, lng, nome, centra) {
+function mettiPin(lat, lng, nome, centra, indirizzo) {
   togliPin();
   const icona = L.divIcon({ className: '', html: '<div class="pin draft"></div>', iconSize: [44, 44] });
   segnaBozza = L.marker([lat, lng], { icon: icona, draggable: true, autoPan: true, zIndexOffset: 1000, title: 'Nuovo punto' }).addTo(mappa);
   segnaBozza.nome = nome;
+  segnaBozza.indirizzo = indirizzo || '';
+  segnaBozza.origine = [lat, lng];   // se il pin si sposta, l'indirizzo non vale più
   segnaBozza.on('drag', mostraConferma);
   if (centra) mappa.setView([lat, lng], 17);
   mostraConferma();
@@ -1546,43 +1790,52 @@ function mostraConferma() {
   $('#confirmText').textContent = `${segnaBozza.nome || 'Punto scelto'}${da}`;
   $('[data-act=usepin]').textContent = perFisso ? `Usa come ${perFisso.toUpperCase()}` : 'Usa questo punto';
   $('#confirm').hidden = false;
+  aggiornaIndietro();
 }
 function togliPin() {
   if (segnaBozza) { segnaBozza.remove(); segnaBozza = null; }
   $('#confirm').hidden = true;
+  aggiornaIndietro();
 }
 function usaPin() {
   const p = segnaBozza.getLatLng().wrap(), nome = segnaBozza.nome;
-  if (perFisso) return confermaFisso(perFisso, +p.lat.toFixed(5), +p.lng.toFixed(5), nome);
+  if (perFisso) {
+    const valido = metri(...segnaBozza.origine, p.lat, p.lng) < 30;
+    return confermaFisso(perFisso, +p.lat.toFixed(5), +p.lng.toFixed(5), valido ? segnaBozza.indirizzo : '');
+  }
   const b = dallaForm || nuovaBozza();
   b.lat = p.lat.toFixed(5); b.lng = p.lng.toFixed(5);
   if (nome) b.zona = nome.slice(0, 40);
   ricorda(nome, +b.lat, +b.lng); salva();
-  dallaForm = null; togliPin(); disegnaRisultati(); moduloQuest(b);
+  dallaForm = null; ricercaAperta = false; togliPin(); disegnaRisultati(); moduloQuest(b);
 }
 function annullaPin() {
-  togliPin();
-  if (dallaForm) { const b = dallaForm; dallaForm = null; moduloQuest(b); }
+  ricercaAperta = false; togliPin();
+  if (dallaForm) { const b = dallaForm; dallaForm = null; vai('agenda'); moduloQuest(b); }
   if (perFisso) { perFisso = null; vai('profilo'); }
 }
 
 /* ----- CASA e LAVORO ----- */
 let daConfermare = null;
-function confermaFisso(chiave, lat, lng, nome) {
-  daConfermare = { chiave, lat, lng, nome: nome || `${lat.toFixed(4)}, ${lng.toFixed(4)}` };
+function confermaFisso(chiave, lat, lng, indirizzo) {
+  const dati = daConfermare = { chiave, lat, lng, indirizzo };
   const prima = !S.fissi[chiave];
-  apri(`<h2>Confermi ${chiave.toUpperCase()}?</h2><p>${esc(daConfermare.nome)}</p>
+  apri(`<h2>Confermi ${chiave.toUpperCase()}?</h2><p id="fissoInd">${esc(indirizzo || 'Cerco l\'indirizzo...')}</p>
     <p class="sub">${prima ? 'È la prima impostazione: potrai ancora correggerla una volta senza attendere.' : 'Dopo questo cambio non potrai modificarla per 30 giorni.'}</p>
     <div class="foot"><button class="btn" data-act="close">Torna alla mappa</button><button class="btn primary" data-act="savefix">Conferma ${chiave.toUpperCase()}</button></div>`);
+  if (indirizzo) return;
+  const scrivi = t => { dati.indirizzo = t; if (daConfermare === dati && $('#fissoInd')) $('#fissoInd').textContent = t || 'Indirizzo non trovato: potrai scriverlo dal Profilo.'; };
+  trovaIndirizzo(lat, lng).then(scrivi, () => scrivi(''));
 }
 function salvaFisso() {
-  const { chiave, lat, lng, nome } = daConfermare;
+  const { chiave, lat, lng, indirizzo } = daConfermare;
   const vecchio = S.fissi[chiave];
   if (bloccatoFino(chiave)) return;   // ricontrollo del blocco
   // Stesso punto di prima: non conta come modifica
   if (!vecchio || metri(vecchio.lat, vecchio.lng, lat, lng) >= 1) {
-    S.fissi[chiave] = { nome: nome.slice(0, 60), lat, lng, lastChangedAt: vecchio ? Date.now() : null };
+    S.fissi[chiave] = { indirizzo, lat, lng, lastChangedAt: vecchio ? Date.now() : null };
     salva();
+    indirizziGiaProvati.delete(chiave);
   }
   perFisso = null; daConfermare = null; togliPin(); chiudi(); disegna(); vai('profilo');
   avviso(`Luogo ${chiave.toUpperCase()} salvato`);
@@ -1606,24 +1859,18 @@ async function cercaIndirizzo() {
   const testo = $('#addr').value.trim();
   if (inCorso) return;
   if (testo.length < 3) return messaggio('Scrivi almeno 3 caratteri.');
-  const chiave = testo.toLowerCase();
+  const chiave = 'v2:' + testo.toLowerCase();
   if (cacheRicerche[chiave]) return mostraRisultati(cacheRicerche[chiave]);
   if (!navigator.onLine) return messaggio('Sei offline. Usa un luogo recente o "Pin al centro".');
-  // Almeno 1,1 secondi tra una richiesta e la successiva
   inCorso = true; $('#btnSearch').disabled = true;
-  const attesa = ultimaRichiesta + 1100 - Date.now();
-  if (attesa > 0) await new Promise(r => setTimeout(r, attesa));
   messaggio('Cerco...');
-  ultimaRichiesta = Date.now();
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 8000);
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=it&q=' + encodeURIComponent(testo);
-    const r = await fetch(url, { signal: stop.signal, referrerPolicy: 'strict-origin-when-cross-origin' });
-    if (!r.ok) throw new Error('http ' + r.status);
-    const lista = (await r.json()).slice(0, 3).map(x => {
-      const parti = x.display_name.split(', ');
-      return { nome: parti.slice(0, 2).join(', '), dettaglio: parti.slice(2, 5).join(', '), lat: +x.lat, lng: +x.lon };
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&countrycodes=it&q=' + encodeURIComponent(testo);
+    const lista = (await chiamaNominatim(url)).slice(0, 3).map(x => {
+      const indirizzo = formattaIndirizzo(x.address);
+      const luogo = x.name && !indirizzo.startsWith(x.name) ? x.name + ', ' : '';
+      return { nome: indirizzo ? luogo + indirizzo : x.display_name.split(', ').slice(0, 2).join(', '), indirizzo,
+        dettaglio: [x.address?.county, x.address?.state].filter(Boolean).join(', '), lat: +x.lat, lng: +x.lon };
     });
     if (lista.length) {
       cacheRicerche[chiave] = lista;
@@ -1638,7 +1885,6 @@ async function cercaIndirizzo() {
       : /http/.test(e.message) ? 'Il servizio ha dato errore. Usa "Pin al centro".'
       : 'Ricerca non raggiungibile (rete o blocco del browser). Usa "Pin al centro".');
   } finally {
-    clearTimeout(timer);
     setTimeout(() => { inCorso = false; $('#btnSearch').disabled = false; }, 1000);
   }
 }
@@ -1651,7 +1897,7 @@ function scegliLuogo(da, i) {
   const luogo = (da === 'ricerca' ? risultati : S.recenti)[i];
   if (!luogo) return;
   risultati = []; disegnaRisultati(); messaggio('');
-  mettiPin(luogo.lat, luogo.lng, luogo.nome, true);
+  mettiPin(luogo.lat, luogo.lng, luogo.nome, true, luogo.indirizzo);
 }
 
 function localizza(silenzioso, conPin) {
@@ -1689,10 +1935,13 @@ function vai(nome) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === scheda ? 'page' : 'false'));
   $('#fab').hidden = scheda !== 'agenda';
   if (location.hash !== '#' + scheda) { try { history.replaceState(null, '', '#' + scheda); } catch (e) {} }
+  if (scheda === 'profilo') ['casa', 'lavoro'].forEach(k => completaFisso(k));
+  aggiornaIndietro();
   if (scheda === 'mappa') {
     disegnaRisultati();
     if (!mappa) { creaMappa(); localizza(true); }
     else mappa.invalidateSize();
+    setTimeout(() => mappa.invalidateSize(), 0);
   }
 }
 
@@ -1700,7 +1949,7 @@ function vai(nome) {
 document.addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]');
   if (tab) {
-    dallaForm = null; perFisso = null;   // cambiare scheda annulla la scelta del punto
+    dallaForm = null; perFisso = null; scegliZona = false;   // cambiare scheda annulla la scelta del punto
     togliPin();
     return vai(tab.dataset.tab);
   }
@@ -1729,11 +1978,25 @@ document.addEventListener('click', e => {
       $('#qZona').value = z.nome.slice(0, 40); anteprimaXP(); avviso(`Pin: ${z.nome}`);
       break;
     }
+    case 'back':
+      if (!$('#sheetBg').hidden) chiudi();
+      else if (dallaForm || perFisso) annullaPin();
+      else { scegliZona = false; togliPin(); stato('Tocca la mappa per aggiungere un pin.'); }
+      break;
+    case 'rest': riposo(id); break;
+    case 'findaddr': completaFisso(v, true); break;
+    case 'editaddr':
+      apri(`<form id="fInd" data-k="${v}"><h2>Indirizzo di ${v.toUpperCase()}</h2>
+        <p class="sub">Cambia solo il testo: la posizione resta la stessa e il blocco non parte.</p>
+        <label class="f" for="iTesto">Via, civico, comune</label><input id="iTesto" required maxlength="80" value="${esc(S.fissi[v].indirizzo || '')}">
+        <div class="foot"><button type="button" class="btn" data-act="close">Annulla</button><button class="btn primary">Salva</button></div></form>`);
+      break;
     case 'count': conta(id, +d); break;
     case 'fisso': {
       if (bloccatoFino(v)) break;
       perFisso = v; dallaForm = null; vai('mappa'); togliPin();
-      if (S.fissi[v]) mettiPin(S.fissi[v].lat, S.fissi[v].lng, S.fissi[v].nome, true);
+      if (S.fissi[v]) mettiPin(S.fissi[v].lat, S.fissi[v].lng, S.fissi[v].indirizzo || `${v.toUpperCase()} attuale`, true, S.fissi[v].indirizzo);
+      aggiornaIndietro();
       messaggio(`Cerca ${v.toUpperCase()}, usa il GPS o tocca la mappa.`);
       break;
     }
@@ -1756,7 +2019,21 @@ document.addEventListener('click', e => {
     case 'done': if (mappa) mappa.closePopup(); completa(id); break;
     case 'filter': filtro = v; disegnaAgenda(); break;
     case 'del': if (sicuro()) { S.quests = S.quests.filter(q => q.id !== id); salva(); disegna(); } break;
-    case 'show': vai('mappa'); mappa.setView([trova(id).lat, trova(id).lng], 16); if (pins[id] && trova(id).stato === 'attiva') pins[id].openPopup(); break;
+    case 'show': {
+      const q = trova(id);
+      giornoMappa = q.giornaliera ? 'oggi' : perInput(new Date(q.scadenza)).slice(0, 10);
+      if (mezzanotte(q.scadenza) === mezzanotte(Date.now())) giornoMappa = 'oggi';
+      vai('mappa'); mappa.setView([q.lat, q.lng], 16, { animate: false }); disegnaMappa();
+      if (pins[id]) { pins[id].scelto = id; pins[id].openPopup(); }
+      break;
+    }
+    case 'search': ricercaAperta = $('#searchBox').hidden; aggiornaRicerca(); mappa.invalidateSize(); break;
+    case 'mapday': giornoMappa = v; disegnaMappa(); break;
+    case 'expand': aperte.has(id) ? aperte.delete(id) : aperte.add(id); disegnaAgenda(); break;
+    case 'weekday': b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); break;
+    case 'delserie':
+      if (sicuro()) { const s = trova(id).serie; S.quests = S.quests.filter(q => q.serie !== s || q.stato === 'completata'); salva(); disegna(); avviso('Serie eliminata'); }
+      break;
     case 'postpone': {
       const domani = new Date(Date.now() + 864e5).setHours(9, 0, 0, 0);
       apri(`<h2>Rinvia quest</h2><p class="sub">Costa ${COSTO_RINVIO} XP. Statistiche e premi restano.</p>
@@ -1779,12 +2056,7 @@ document.addEventListener('click', e => {
       else $('#qScad').value = perInput(new Date(t));
       break;
     }
-    case 'bar':
-      if (d === 'set') {
-        const n = $('#passiIn').value;
-        if (n === '') avviso('Scrivi il numero di passi'); else cambiaBarra(k, 0, Math.round(+n));
-      } else cambiaBarra(k, +d);
-      break;
+    case 'bar': cambiaBarra(k, +d); break;
     case 'equip':
       if (v === 'volpe') S.avatar.elmo = S.avatar.elmo === 'volpe' ? SET_BASE.elmo : 'volpe';
       else { const k = v === 'neon' ? 'cornice' : 'skin'; S.equip[k] = !S.equip[k]; }
@@ -1793,9 +2065,9 @@ document.addEventListener('click', e => {
     case 'wear':
       if (disponibile(oggettoDi(slotAttivo, v))) { S.avatar[slotAttivo] = v; salva(); disegna(); }
       break;
-    case 'reset': if (sicuro()) { togliPin(); dallaForm = null; risultati = []; const fissi = S.fissi; S = datiDemo(); S.fissi = fissi; filtro = 'attiva'; salva(); disegna(); vai('agenda'); avviso('Demo ripristinata'); } break;
+    case 'reset': if (sicuro()) { togliPin(); dallaForm = null; risultati = []; const fissi = S.fissi; S = datiDemo(); S.fissi = fissi; aperte.clear(); giornoMappa = 'oggi'; filtro = 'attiva'; salva(); disegna(); vai('agenda'); avviso('Demo ripristinata'); } break;
     case 'locate': localizza(false); break;
-    case 'newzone': scegliZona = true; stato('Tocca il centro della nuova zona.'); break;
+    case 'newzone': scegliZona = true; stato('Tocca il centro della nuova zona.'); aggiornaIndietro(); break;
     case 'zones': pannelloZone(); break;
     case 'gozone': { const z = S.zone.find(x => x.id === id); chiudi(); mappa.setView([z.lat, z.lng], 16); break; }
     case 'delzone': if (sicuro()) { S.zone = S.zone.filter(z => z.id !== id); salva(); disegnaMappa(); pannelloZone(); } break;
@@ -1811,6 +2083,11 @@ document.addEventListener('submit', e => {
     Object.assign(S.recenti[+e.target.dataset.i], { nome, salvato: true });
     salva(); chiudi(); disegna(); disegnaRisultati();
   }
+  if (e.target.id === 'fInd') {
+    const testo = $('#iTesto').value.replace(/\b\d{5}\b/g, '').replace(/\s*,[\s,]*/g, ', ').replace(/^[, ]+|[, ]+$/g, '');
+    if (!testo) return avviso('Scrivi un indirizzo');
+    S.fissi[e.target.dataset.k].indirizzo = testo; salva(); chiudi(); disegnaProfilo();
+  }
   if (e.target.id === 'fSearch') cercaIndirizzo();   // solo Invio o bottone, mai mentre scrivi
   if (e.target.id === 'fZona') {
     const f = e.target, nome = $('#zNome').value.trim();
@@ -1821,6 +2098,18 @@ document.addEventListener('submit', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'qWork') {
+    $('#boxTurno').hidden = !e.target.checked;
+    $('#boxQuando').hidden = e.target.checked;
+    if (e.target.checked && !$('#qTitolo').value) $('#qTitolo').value = 'Turno di lavoro';
+  }
+  if (e.target.id === 'qMulti') $('#boxMulti').hidden = !e.target.checked;
+  if (e.target.id === 'mapDate' && e.target.value) { giornoMappa = e.target.value; disegnaMappa(); }
+  if (e.target.classList.contains('pin-select')) {
+    const q = trova(e.target.value);
+    e.target.nextElementSibling.innerHTML = dettaglioPin(q);
+    if (pins[q.id]) pins[q.id].scelto = q.id;
+  }
   if (e.target.id === 'qCont') {
     $('#contBox').hidden = !e.target.checked;
     // Se il titolo parla di acqua, propone il collegamento al Profilo
