@@ -765,8 +765,6 @@ summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var
 .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:10px}
 .hero{display:flex;gap:16px;align-items:center}
 .hero svg{width:144px;height:144px;flex:none}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stats .card b{display:block;font:700 26px var(--display);color:var(--accent)}
 .track-head{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .track-head span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
 .track .bar{height:14px;border-radius:7px}
@@ -802,7 +800,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 .search #btnSearch{flex:none;padding:0 12px;font-size:13px}
 .search .quick .btn{min-height:40px;padding:0 4px;font-size:13px}
 .search #searchMsg:empty,#results:empty{display:none}
-#results{max-height:24vh;overflow-y:auto}
+#results{max-height:20vh;overflow-y:auto}
 .place{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-height:44px;margin-top:4px}
 .place span{display:block;font-size:12px;color:var(--muted)}
 .recent{display:flex;gap:6px;overflow-x:auto}
@@ -881,6 +879,14 @@ h2.day{margin:14px 0 8px;font-size:14px;color:var(--muted)}
 .leaflet-popup-content select{min-height:40px}
 .leaflet-popup-content .btn{margin-top:8px;width:100%}
 #searchBox{display:flex;flex-direction:column;gap:8px}
+
+/* ----- Versione 7: indirizzi discreti, obiettivo raggiunto ----- */
+.addr{display:block;font-size:12px;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+p.addr:empty{display:none}
+.civ{font-size:.85em;font-weight:400;opacity:.65}
+.meter.full i{background:var(--ok);opacity:.55}
+#screen-mappa.scegli .map-days,#screen-mappa.scegli .map-tools{display:none}
+span.civ,.recent .place span.civ,.place span.civ{display:inline}
 </style>
 <div id="app">
   <header class="hud" id="hud"></header>
@@ -960,7 +966,7 @@ const TIPI = {
 };
 const XP_PER_LIVELLO = 200;
 const COSTO_RINVIO = 5;
-const OBIETTIVI = { acqua: 8, ore: 8, quest: 6 };
+const OBIETTIVI = { acqua: 8, quest: 6 };
 const PREMI = [
   { id: 'neon',     soglia: 2, nome: 'Cornice Neon' },
   { id: 'volpe',    soglia: 4, nome: 'Maschera Volpe' },
@@ -982,7 +988,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const giorno = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 const mezzanotte = ms => new Date(ms).setHours(0, 0, 0, 0);
 const orarioDi = ms => { const d = new Date(ms); return [d.getHours(), d.getMinutes()]; };
-const nuovaGiornata = () => ({ data: giorno(), acqua: 0, ore: 0, fatte: 0 });
+const nuovaGiornata = () => ({ data: giorno(), acqua: 0, fatte: 0 });
 
 function datiDemo() {
   const ora = Date.now();
@@ -1002,7 +1008,7 @@ function datiDemo() {
     zone: [
       { id: uid(), nome: 'Centro', lat: la + .004, lng: ln + .003, raggio: 350 }
     ],
-    oggi: { ...nuovaGiornata(), acqua: 3, ore: 4, fatte: 1 },
+    oggi: { ...nuovaGiornata(), acqua: 3, fatte: 1 },
     xp: 130,
     stat: { energia: 3, ordine: 6, legami: 2 },
     sbloccati: [],
@@ -1038,6 +1044,13 @@ S.quests.forEach(q => {
     q.contatore = { acqua: true, target: q.acquaRichiesta, iniziale: 0, valore: 0 };
     delete q.acquaRichiesta;
   }
+});
+// Le vecchie etichette che erano indirizzi passano nel campo indirizzo, senza CAP
+S.quests.forEach(q => {
+  if (q.indirizzo || !q.zona || !/^(via|viale|piazza|piazzale|corso|largo|vicolo|strada|\d{1,4}[a-z]?,)/i.test(q.zona)) return;
+  const parti = q.zona.replace(/\b\d{5}\b/g, '').split(',').map(s => s.trim()).filter(Boolean);
+  if (/^\d/.test(parti[0]) && parti[1]) [parti[0], parti[1]] = [parti[1], parti[0]];
+  q.indirizzo = parti.join(', '); q.zona = '';
 });
 if (!S.fissi) {
   S.fissi = { casa: null, lavoro: null };
@@ -1124,7 +1137,7 @@ function completa(id) {
   q.xpDato = xp;
   S.stat[t.stat] += 1;
   S.oggi.fatte += 1;
-  let msg = `+${xp} XP, +1 ${t.stat}`;
+  let msg = `+${xp} XP`;
   if (livello() > prima) msg = `Livello ${livello()}! ${msg}`;
   if (livello() > S.livelloMax) {
     const nuovi = Object.values(OGGETTI).flat().filter(o => o.lv > S.livelloMax && o.lv <= livello());
@@ -1148,23 +1161,35 @@ function rinvia(id, ms) {
   salva(); chiudi(); disegna(); avviso(`Quest rinviata (-${COSTO_RINVIO} XP)`);
 }
 
-function cambiaBarra(chiave, delta, assoluto) {
-  const v = assoluto !== undefined ? assoluto : S.oggi[chiave] + delta;
-  S.oggi[chiave] = Math.max(0, Math.min(chiave === 'ore' ? 24 : 100000, v));
-  salva();
-  // La quest dell'acqua si completa da sola
-  const pronte = chiave !== 'acqua' ? [] : S.quests.filter(x => completabile(x) && x.contatore?.acqua
-    && x.contatore.target && S.oggi.acqua >= x.contatore.target);
-  if (pronte.length) pronte.forEach(x => completa(x.id)); else disegna();
+function cambiaBarra(chiave, delta) {
+  const prima = S.oggi[chiave];
+  S.oggi[chiave] = Math.max(0, Math.min(100000, prima + delta));
+  salva(); disegna();
+  if (chiave !== 'acqua') return;
+  // Quest dell'acqua che hanno appena raggiunto l'obiettivo
+  daChiedere = S.quests.filter(q => completabile(q) && q.contatore?.acqua && q.contatore.target
+    && prima < q.contatore.target && S.oggi.acqua >= q.contatore.target).map(q => q.id);
+  chiediCompletamento();
 }
-
 // Tasti + / - sulla card. L'acqua usa lo stesso contatore del Profilo.
 function conta(id, delta) {
   const q = trova(id);
   if (!q?.contatore || q.stato !== 'attiva') return;
   if (q.contatore.acqua) return cambiaBarra('acqua', delta);
-  q.contatore.valore = Math.max(0, q.contatore.valore + delta);
+  const c = q.contatore, prima = c.valore;
+  c.valore = Math.max(0, prima + delta);
   salva(); disegna();
+  if (c.target && prima < c.target && c.valore >= c.target && completabile(q)) { daChiedere = [id]; chiediCompletamento(); }
+}
+// Se rifiuti, la quest resta attiva: la completi quando vuoi con il tasto ✓
+let daChiedere = [];
+function chiediCompletamento() {
+  const q = trova(daChiedere.shift());
+  if (!q || !completabile(q)) return;
+  $('#toast').hidden = true;
+  apri(`<h2>Obiettivo raggiunto!</h2><p>Completare <b>${esc(q.titolo)}</b>?</p>
+    <div class="foot"><button class="btn" data-act="notyet">Non ancora</button>
+    <button class="btn primary" data-act="confirmdone" data-id="${q.id}">Completa +${calcoloXP(q.tipo, q.lat, q.lng).xp} XP</button></div>`);
 }
 
 /* ---------- 4) SCHERMATE ---------- */
@@ -1283,7 +1308,7 @@ function barraContatore(q) {
   const v = c.acqua ? S.oggi.acqua : c.valore;
   const tasto = (d, segno, testo) => `<button class="step" data-act="count" data-id="${q.id}" data-d="${d}" aria-label="${testo}">${segno}</button>`;
   return `<div class="counter">${tasto(-1, '−', 'Togli uno')}
-    <div class="meter"><i style="width:${c.target ? Math.min(100, v / c.target * 100) : 0}%"></i><output>${v}${c.target ? ' / ' + c.target : ''} ${c.acqua ? 'bicchieri' : ''}</output></div>
+    <div class="meter ${c.target && v >= c.target ? 'full' : ''}"><i style="width:${c.target ? Math.min(100, v / c.target * 100) : 0}%"></i><output>${v}${c.target ? ' / ' + c.target : ''} ${c.acqua ? 'bicchieri' : ''}</output></div>
     ${tasto(1, '+', 'Aggiungi uno')}</div>`;
 }
 
@@ -1316,7 +1341,8 @@ function cartaQuest(q) {
     bottoni += `<button class="btn danger" data-act="del" data-id="${q.id}">Elimina</button>`;
     if (q.serie) bottoni += `<button class="btn danger" data-act="delserie" data-id="${q.id}">Elimina serie</button>`;
     dettagli = `<div class="q-body">
-      <p class="meta">${t.nome} · ${esc(q.zona || 'Senza zona')}${posizione && q.lat != null ? ' · ' + distanza(q) : ''}</p>
+      <p class="meta">${t.nome}${q.zona ? ' · ' + esc(q.zona) : ''}${posizione && q.lat != null ? ' · ' + distanza(q) : ''}</p>
+      ${q.indirizzo ? `<p class="addr">${htmlIndirizzo(q.indirizzo)}</p>` : ''}
       <p class="meta">${q.lavoro ? 'Ogni giorno, fine turno ' + oraDi(q.scadenza) : quando(q.scadenza)}${q.giornaliera && !q.lavoro ? ' · ogni giorno' : ''}</p>
       ${q.stato === 'attiva' ? `<p class="xp">${testoXP(q.tipo, q.lat, q.lng)}</p>` : ''}
       ${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}
@@ -1361,13 +1387,8 @@ function disegnaProfilo() {
       <p class="sub">Livello ${livello()} · ${S.xp} XP totali</p></div></div>
     <h2>Equipaggiamento</h2>
     ${cartaEquip()}
-    <h2>Statistiche</h2>
-    <div class="stats">${['energia', 'ordine', 'legami'].map(k =>
-      `<div class="card"><b>${S.stat[k]}</b><span class="sub">${k[0].toUpperCase() + k.slice(1)}</span></div>`).join('')}</div>
-    <p class="sub">Main dà Ordine, Side dà Legami, Opzionale dà Energia.</p>
     <h2>Oggi</h2>
     ${barra('Bicchieri d\'acqua', 'acqua', o.acqua, '#4cc7e8', `<div class="row">${btn('acqua', -1, '-1')}${btn('acqua', 1, '+1 bicchiere')}</div>`)}
-    ${barra('Ore lavorate o attive', 'ore', o.ore, '#f2b33d', `<div class="row">${btn('ore', -0.5, '-30 min')}${btn('ore', 0.5, '+30 min')}</div>`)}
     ${barra('Obiettivi completati', 'quest', o.fatte, '#b58cf0', '')}
     <h2>Premi del giorno</h2>
     <p class="sub">Completa 2, 4 e 6 quest in un giorno. Quello che sblocchi resta tuo.</p>
@@ -1410,10 +1431,10 @@ const perInput = d => `${d.getFullYear()}-${dueCifre(d.getMonth() + 1)}-${dueCif
 let bozza = {};   // dati della quest che stai scrivendo
 function nuovaBozza(extra) {
   const scad = new Date(Math.max(new Date().setHours(19, 0, 0, 0), Date.now() + 3600e3));
-  return { id: null, titolo: '', tipo: 'side', scad: perInput(scad), zona: '', lat: '', lng: '', giornaliera: false, note: '', multi: false, fino: '', giorni: [0, 1, 2, 3, 4, 5, 6], lavoro: false, chiusura: '18:00', cont: false, cAcqua: false, cTarget: '', cValore: 0, sblocca: false, ...extra };
+  return { id: null, titolo: '', tipo: 'side', scad: perInput(scad), zona: '', lat: '', lng: '', giornaliera: false, indirizzo: '', indPunto: null, note: '', multi: false, fino: '', giorni: [0, 1, 2, 3, 4, 5, 6], lavoro: false, chiusura: '18:00', cont: false, cAcqua: false, cTarget: '', cValore: 0, sblocca: false, ...extra };
 }
 function bozzaDa(q) {
-  return nuovaBozza({ id: q.id, titolo: q.titolo, tipo: q.tipo, note: q.note || '', scad: perInput(new Date(q.scadenza)), zona: q.zona || '',
+  return nuovaBozza({ id: q.id, titolo: q.titolo, tipo: q.tipo, note: q.note || '', indirizzo: q.indirizzo || '', indPunto: q.lat != null ? [q.lat, q.lng] : null, scad: perInput(new Date(q.scadenza)), zona: q.zona || '',
     lat: q.lat ?? '', lng: q.lng ?? '', giornaliera: !!q.giornaliera, lavoro: !!q.lavoro,
     chiusura: q.orario ? q.orario.map(dueCifre).join(':') : '18:00',
     cont: !!q.contatore, cAcqua: !!q.contatore?.acqua, cTarget: q.contatore?.target ?? '',
@@ -1423,11 +1444,12 @@ const luoghi = () => [
   ...['casa', 'lavoro'].filter(k => S.fissi[k]).map(k => ({ ...S.fissi[k], nome: k.toUpperCase() })),
   ...S.zone, ...S.recenti];
 // Ricorda un punto confermato. I rinominati ("salvati") restano, gli altri ruotano.
-function ricorda(nome, lat, lng) {
+function ricorda(nome, lat, lng, indirizzo) {
   const vicino = (a) => metri(a.lat, a.lng, lat, lng) < 30;
   if (['casa', 'lavoro'].some(k => S.fissi[k] && vicino(S.fissi[k]))) return;
   const prima = S.recenti.find(vicino);
-  const voce = prima || { nome: nome || `Punto ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
+  const voce = prima || { nome: nome || indirizzo || `Punto ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
+  if (indirizzo) voce.indirizzo = indirizzo;
   const tutti = [voce, ...S.recenti.filter(r => r !== prima)];
   let liberi = 0;
   S.recenti = tutti.filter(r => r.salvato || ++liberi <= MAX_RECENTI);
@@ -1446,14 +1468,14 @@ function cartaFissi() {
       : fino ? `Bloccato. Potrai cambiarlo dal ${dataBreve(fino)}.`
       : 'Puoi cambiarlo ora. Dopo il cambio resta bloccato 30 giorni.';
     return `<div class="card"><b>${k.toUpperCase()}</b>
-      ${f ? `<p>${esc(f.indirizzo || 'Indirizzo non ancora disponibile')}</p>` : ''}<p class="sub">${stato}</p>
+      ${f ? `<p>${f.indirizzo ? htmlIndirizzo(f.indirizzo) : 'Indirizzo non ancora disponibile'}</p>` : ''}<p class="sub">${stato}</p>
       ${f ? `<div class="row" style="margin-top:8px">${f.indirizzo ? '' : `<button class="btn" data-act="findaddr" data-v="${k}">Trova indirizzo</button>`}
         <button class="btn" data-act="editaddr" data-v="${k}">Correggi testo</button></div>` : ''}
       <button class="btn block" data-act="fisso" data-v="${k}" ${fino ? 'disabled' : ''} style="margin-top:8px">${f ? 'Cambia posizione' : 'Imposta ' + k.toUpperCase()}</button></div>`;
   }).join('');
 }
 function cartaRecenti() {
-  return S.recenti.map((r, i) => `<div class="card place-row"><span>${r.salvato ? '★ ' : ''}${esc(r.nome)}</span>
+  return S.recenti.map((r, i) => `<div class="card place-row"><span>${r.salvato ? '★ ' : ''}${htmlIndirizzo(r.nome)}${r.salvato && r.indirizzo ? `<small class="addr">${htmlIndirizzo(r.indirizzo)}</small>` : ''}</span>
     <button class="btn icon" data-act="rename" data-i="${i}" aria-label="Rinomina e salva">✎</button>
     <button class="btn icon danger" data-act="forget" data-i="${i}" aria-label="Elimina luogo">✕</button></div>`).join('')
     || '<p class="empty">I punti che confermi compaiono qui.</p>';
@@ -1495,11 +1517,12 @@ function moduloQuest(b) {
     <label class="f" for="qNote">Note (opzionali)</label>
     <textarea id="qNote" maxlength="500" rows="3" placeholder="Es. citofono 3, portare la ricevuta">${esc(b.note)}</textarea>
     <p class="xp" id="qXP"></p>
-    ${pinFisso ? `<p class="f">Pin bloccato${b.zona ? ': ' + esc(b.zona) : ''}</p>
+    ${pinFisso ? `<p class="f">Pin bloccato${b.zona ? ': ' + esc(b.zona) : ''}</p><p class="addr">${htmlIndirizzo(b.indirizzo)}</p>
       <button type="button" class="btn block" data-act="unlock">Riposiziona pin</button>
       <input type="hidden" id="qZona" value="${esc(b.zona)}"><input type="hidden" id="qLat" value="${b.lat}"><input type="hidden" id="qLng" value="${b.lng}">`
     : `<p class="f">Luoghi Salvati / Recenti</p>
     <div class="chips">${luoghi().map((z, i) => `<button type="button" class="chip" data-act="useplace" data-i="${i}">${esc(z.nome)}</button>`).join('') || '<span class="sub">Ancora nessuno.</span>'}</div>
+    <p class="addr" id="qAddr">${htmlIndirizzo(b.indirizzo)}</p>
     <button type="button" class="btn block" data-act="pick" style="margin-top:8px">Cerca indirizzo o trascina il pin sulla mappa</button>
     <details ${b.lat !== '' ? 'open' : ''}><summary>Etichetta e coordinate (opzionali)</summary>
       <label class="f" for="qZona">Etichetta</label><input id="qZona" maxlength="40" placeholder="Centro, Palestra" value="${esc(b.zona)}">
@@ -1537,7 +1560,9 @@ function salvaQuest() {
   // Una scadenza non modificata è sempre valida
   if (attiva && !b.lavoro && !(scadenza > Date.now()) && !(q && b.scad === perInput(new Date(q.scadenza)))) return avviso('La scadenza deve essere nel futuro');
   const conPunto = b.lat !== '' && b.lng !== '';
-  const dati = { note: b.note, titolo: b.titolo, tipo: b.tipo, scadenza, zona: b.zona, giornaliera: b.giornaliera, lavoro: b.lavoro, pronta: b.lavoro && scadenza <= Date.now(),
+  // L'indirizzo vale solo se il pin è ancora lì
+  const indirizzo = conPunto && b.indirizzo && b.indPunto && metri(...b.indPunto, +b.lat, +b.lng) < 30 ? b.indirizzo : '';
+  const dati = { indirizzo, note: b.note, titolo: b.titolo, tipo: b.tipo, scadenza, zona: b.zona, giornaliera: b.giornaliera, lavoro: b.lavoro, pronta: b.lavoro && scadenza <= Date.now(),
     lat: conPunto ? +b.lat : null, lng: conPunto ? +b.lng : null };
   const valore = Math.max(0, Math.round(+b.cValore || 0));
   dati.contatore = b.cont ? { acqua: b.cAcqua, target: +b.cTarget >= 1 ? Math.round(+b.cTarget) : null,
@@ -1555,7 +1580,7 @@ function salvaQuest() {
     }
     if (!date.length) return avviso('Nessun giorno della settimana scelto in questo periodo');
   }
-  if (conPunto) ricorda(b.zona, +b.lat, +b.lng);
+  if (conPunto) ricorda(b.zona, +b.lat, +b.lng, indirizzo);
   // Se l'orario non cambia, una giornaliera tiene il suo orario abituale (anche dopo un rinvio)
   if (b.lavoro || !q || !q.orario || b.scad !== perInput(new Date(q.scadenza))) dati.orario = orarioDi(scadenza);
   if (date) {
@@ -1572,7 +1597,9 @@ function salvaQuest() {
     S.quests.push({ id: uid(), stato: 'attiva', ciclo: mezzanotte(scadenza), ...dati });
     filtro = 'attiva';
   }
-  aggiornaStati(); salva(); chiudi(); disegna(); avviso(q ? 'Quest aggiornata' : date ? `${date.length} quest programmate` : 'Quest aggiunta');
+  aggiornaStati(); salva(); chiudi(); disegna();
+  if (conPunto && !indirizzo) completaQuest(q || S.quests[S.quests.length - 1]);
+  avviso(q ? 'Quest aggiornata' : date ? `${date.length} quest programmate` : 'Quest aggiunta');
 }
 
 function moduloZona(punto) {
@@ -1655,6 +1682,7 @@ function creaMappa() {
   mappa.on('popupopen', () => $('#mapStatus').hidden = true);
   mappa.on('zoomend', disegnaMappa);   // i gruppi dipendono dallo zoom
   mappa.on('click', e => {
+    if (risultati.length) svuotaRisultati();
     if (scegliZona) { scegliZona = false; moduloZona(e.latlng); }
     else if (segnaBozza || dallaForm || perFisso) mettiPin(e.latlng.lat, e.latlng.lng, segnaBozza ? segnaBozza.nome : '');
     else moduloQuest(nuovaBozza({ lat: e.latlng.lat.toFixed(5), lng: e.latlng.lng.toFixed(5) }));
@@ -1711,7 +1739,7 @@ function nelGiorno(q) {
   return q.giornaliera ? scelto >= oggi : mezzanotte(q.scadenza) === scelto;
 }
 function dettaglioPin(q) {
-  return `<b>${esc(q.titolo)}</b><br>${TIPI[q.tipo].nome} · ${nomeGiorno(q.scadenza)} ${oraDi(q.scadenza)}<br>${distanza(q)}
+  return `<b>${esc(q.titolo)}</b><br>${q.indirizzo ? `<span class="addr">${htmlIndirizzo(q.indirizzo)}</span><br>` : ''}${TIPI[q.tipo].nome} · ${nomeGiorno(q.scadenza)} ${oraDi(q.scadenza)}<br>${distanza(q)}
     ${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}
     ${completabile(q) ? `<button class="btn" data-act="done" data-id="${q.id}">Completa +${calcoloXP(q.tipo, q.lat, q.lng).xp} XP</button>` : '<p class="sub">Non ancora confermabile</p>'}`;
 }
@@ -1725,6 +1753,30 @@ function popupPin(lista, scelto) {
 }
 
 /* ----- Indirizzi leggibili (senza CAP) ----- */
+const senzaCAP = t => String(t || '').replace(/\b\d{5}\b/g, '').replace(/\s*,[\s,]*/g, ', ').replace(/^[, ]+|[, ]+$/g, '');
+const eCivico = s => /^\d{1,4}(\s?\/?\s?[a-z0-9]{1,3})?$/i.test(s);
+// Il civico è scritto più piccolo e chiaro, così non salta all'occhio
+const htmlIndirizzo = t => senzaCAP(t).split(', ').map(s => eCivico(s) ? `<span class="civ">${esc(s)}</span>` : esc(s)).join(', ');
+// Numero civico scritto nella ricerca ("via Roma 12"). Ignora "via 4 Novembre".
+function civicoDa(testo) {
+  const trovati = [...testo.matchAll(/(?<![\d\/])\b\d{1,4}(\/[a-z0-9]{1,3}|[a-z])?\b/gi)].filter(m =>
+    !/\b(via|viale|piazza|piazzale|corso|largo|vicolo|strada|statale)\s*$/i.test(testo.slice(0, m.index)) &&
+    !/^\s*(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)/i.test(testo.slice(m.index + m[0].length)));
+  return trovati.length ? trovati[trovati.length - 1][0] : '';
+}
+// Cerca l'indirizzo di una quest con pin (una sola volta per sessione)
+async function completaQuest(q) {
+  if (!q || q.indirizzo || q.lat == null || !navigator.onLine || indirizziGiaProvati.has(q.id)) return;
+  indirizziGiaProvati.add(q.id);
+  const lat = q.lat, lng = q.lng;
+  try {
+    const testo = await trovaIndirizzo(lat, lng);
+    if (!testo || q.lat !== lat || q.lng !== lng || !S.quests.includes(q)) return;
+    q.indirizzo = testo;
+    S.recenti.forEach(r => { if (!r.salvato && /^Punto /.test(r.nome) && metri(r.lat, r.lng, lat, lng) < 30) Object.assign(r, { nome: testo, indirizzo: testo }); });
+    salva(); disegnaAgenda(); disegnaProfilo();
+  } catch (e) {}
+}
 // Tutte le richieste a Nominatim passano da qui: una alla volta, almeno 1,1 s tra l'una e l'altra
 let coda = Promise.resolve();
 function chiamaNominatim(url) {
@@ -1747,7 +1799,7 @@ function chiamaNominatim(url) {
 function formattaIndirizzo(a = {}) {
   const via = a.road || a.pedestrian || a.footway || a.square || a.neighbourhood || a.hamlet;
   const comune = a.city || a.town || a.village || a.municipality;
-  return [via, a.house_number, comune].filter(Boolean).join(', ');
+  return senzaCAP([via, a.house_number || a.civicoScritto, comune].filter(Boolean).join(', '));
 }
 const indirizziGiaProvati = new Set();
 async function trovaIndirizzo(lat, lng) {
@@ -1767,7 +1819,13 @@ async function completaFisso(k, manuale) {
   } catch (e) { if (manuale) avviso('Ricerca non riuscita: scrivilo a mano'); }
 }
 
+// Mentre scegli un punto (o guardi i risultati) restano solo ricerca e mappa
+function liberaMappa() {
+  $('#screen-mappa').classList.toggle('scegli', !!(dallaForm || perFisso || risultati.length));
+  if (mappa) mappa.invalidateSize();
+}
 function aggiornaIndietro() {
+  liberaMappa();
   aggiornaRicerca();
   $('#mapBack').hidden = !(dallaForm || perFisso || scegliZona || segnaBozza);
 }
@@ -1805,8 +1863,11 @@ function usaPin() {
   }
   const b = dallaForm || nuovaBozza();
   b.lat = p.lat.toFixed(5); b.lng = p.lng.toFixed(5);
-  if (nome) b.zona = nome.slice(0, 40);
-  ricorda(nome, +b.lat, +b.lng); salva();
+  const valido = metri(...segnaBozza.origine, p.lat, p.lng) < 30 ? segnaBozza.indirizzo : '';
+  b.indirizzo = valido; b.indPunto = [p.lat, p.lng];
+  // L'etichetta resta solo per i nomi veri (es. un negozio), non per gli indirizzi
+  if (nome && nome !== segnaBozza.indirizzo && !/attual/.test(nome)) b.zona = nome.slice(0, 40);
+  ricorda(valido && b.zona ? b.zona : valido, +b.lat, +b.lng, valido); salva();
   dallaForm = null; ricercaAperta = false; togliPin(); disegnaRisultati(); moduloQuest(b);
 }
 function annullaPin() {
@@ -1820,7 +1881,7 @@ let daConfermare = null;
 function confermaFisso(chiave, lat, lng, indirizzo) {
   const dati = daConfermare = { chiave, lat, lng, indirizzo };
   const prima = !S.fissi[chiave];
-  apri(`<h2>Confermi ${chiave.toUpperCase()}?</h2><p id="fissoInd">${esc(indirizzo || 'Cerco l\'indirizzo...')}</p>
+  apri(`<h2>Confermi ${chiave.toUpperCase()}?</h2><p id="fissoInd">${indirizzo ? htmlIndirizzo(indirizzo) : 'Cerco l\'indirizzo...'}</p>
     <p class="sub">${prima ? 'È la prima impostazione: potrai ancora correggerla una volta senza attendere.' : 'Dopo questo cambio non potrai modificarla per 30 giorni.'}</p>
     <div class="foot"><button class="btn" data-act="close">Torna alla mappa</button><button class="btn primary" data-act="savefix">Conferma ${chiave.toUpperCase()}</button></div>`);
   if (indirizzo) return;
@@ -1850,16 +1911,17 @@ const messaggio = t => $('#searchMsg').textContent = t;
 
 function disegnaRisultati() {
   const bottoni = (lista, da) => lista.map((r, i) =>
-    `<button type="button" class="place" data-act="place" data-da="${da}" data-i="${i}"><b>${esc(r.nome)}</b><span>${esc(r.dettaglio || '')}</span></button>`).join('');
+    `<button type="button" class="place" data-act="place" data-da="${da}" data-i="${i}"><b>${htmlIndirizzo(r.nome)}</b><span>${r.indirizzo && r.indirizzo !== r.nome ? htmlIndirizzo(r.indirizzo) : esc(r.dettaglio || '')}</span></button>`).join('');
   $('#results').innerHTML = risultati.length ? bottoni(risultati, 'ricerca')
     : S.recenti.length ? '<p class="sub">Recenti</p><div class="recent">' + bottoni(S.recenti, 'recenti') + '</div>' : '';
+  liberaMappa();
 }
 
 async function cercaIndirizzo() {
   const testo = $('#addr').value.trim();
   if (inCorso) return;
   if (testo.length < 3) return messaggio('Scrivi almeno 3 caratteri.');
-  const chiave = 'v2:' + testo.toLowerCase();
+  const chiave = 'v3:' + testo.toLowerCase();
   if (cacheRicerche[chiave]) return mostraRisultati(cacheRicerche[chiave]);
   if (!navigator.onLine) return messaggio('Sei offline. Usa un luogo recente o "Pin al centro".');
   inCorso = true; $('#btnSearch').disabled = true;
@@ -1867,9 +1929,12 @@ async function cercaIndirizzo() {
   try {
     const url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&countrycodes=it&q=' + encodeURIComponent(testo);
     const lista = (await chiamaNominatim(url)).slice(0, 3).map(x => {
-      const indirizzo = formattaIndirizzo(x.address);
-      const luogo = x.name && !indirizzo.startsWith(x.name) ? x.name + ', ' : '';
-      return { nome: indirizzo ? luogo + indirizzo : x.display_name.split(', ').slice(0, 2).join(', '), indirizzo,
+      const a = { ...x.address };
+      const eStrada = !x.name || x.name === a.road;
+      // Se OpenStreetMap non conosce il civico, tiene quello che hai scritto
+      if (eStrada && a.road && !a.house_number) a.civicoScritto = civicoDa(testo);
+      const indirizzo = formattaIndirizzo(a);
+      return { nome: (eStrada ? indirizzo : x.name) || senzaCAP(x.display_name.split(', ').slice(0, 2).join(', ')), indirizzo, scritto: !!a.civicoScritto,
         dettaglio: [x.address?.county, x.address?.state].filter(Boolean).join(', '), lat: +x.lat, lng: +x.lon };
     });
     if (lista.length) {
@@ -1877,7 +1942,8 @@ async function cercaIndirizzo() {
       cacheRicerche = Object.fromEntries(Object.entries(cacheRicerche).slice(-30));   // ultime 30
       try { localStorage.setItem('questlog-ricerche', JSON.stringify(cacheRicerche)); } catch (e) {}
     }
-    mostraRisultati(lista);
+    if ($('#addr').value.trim() === testo) mostraRisultati(lista);
+    else messaggio('');
   } catch (e) {
     risultati = []; disegnaRisultati();
     messaggio(e.name === 'AbortError' ? 'Il server non risponde (timeout). Riprova o usa "Pin al centro".'
@@ -1888,9 +1954,11 @@ async function cercaIndirizzo() {
     setTimeout(() => { inCorso = false; $('#btnSearch').disabled = false; }, 1000);
   }
 }
+function svuotaRisultati() { risultati = []; disegnaRisultati(); messaggio(''); }
 function mostraRisultati(lista) {
   risultati = lista; disegnaRisultati();
-  messaggio(lista.length ? 'Tocca un risultato, poi trascina il pin se serve.'
+  messaggio(lista.some(r => r.scritto) ? 'Civico non presente sulla mappa: ho tenuto il tuo. Trascina il pin sul punto giusto.'
+    : lista.length ? 'Tocca un risultato, poi trascina il pin se serve.'
     : 'Nessun risultato. Prova senza civico, o sposta la mappa e usa "Pin al centro".');
 }
 function scegliLuogo(da, i) {
@@ -1969,13 +2037,17 @@ document.addEventListener('click', e => {
     case 'pick':
       dallaForm = leggiModulo(); chiudi(); vai('mappa');
       if (dallaForm.lat !== '' && dallaForm.lng !== '') mettiPin(+dallaForm.lat, +dallaForm.lng, dallaForm.zona, true);
-      messaggio('Cerca un indirizzo o tocca la mappa.');
+      messaggio('Cerca un indirizzo o tocca la mappa.'); aggiornaIndietro();
       break;
     case 'unlock': { const nuova = leggiModulo(); nuova.sblocca = true; moduloQuest(nuova); break; }
     case 'useplace': {
       const z = luoghi()[+b.dataset.i];
       $('#qLat').value = z.lat.toFixed(5); $('#qLng').value = z.lng.toFixed(5);
-      $('#qZona').value = z.nome.slice(0, 40); anteprimaXP(); avviso(`Pin: ${z.nome}`);
+      const testo = z.indirizzo || '';
+      $('#qZona').value = z.nome === testo || /^Punto /.test(z.nome) ? '' : z.nome.slice(0, 40);
+      bozza.indirizzo = testo; bozza.indPunto = [z.lat, z.lng];
+      $('#qAddr').innerHTML = htmlIndirizzo(testo);
+      anteprimaXP(); avviso(`Pin: ${z.nome}`);
       break;
     }
     case 'back':
@@ -1992,6 +2064,8 @@ document.addEventListener('click', e => {
         <div class="foot"><button type="button" class="btn" data-act="close">Annulla</button><button class="btn primary">Salva</button></div></form>`);
       break;
     case 'count': conta(id, +d); break;
+    case 'confirmdone': chiudi(); completa(id); chiediCompletamento(); break;
+    case 'notyet': chiudi(); avviso('Quest in sospeso: tocca ✓ quando vuoi'); chiediCompletamento(); break;
     case 'fisso': {
       if (bloccatoFino(v)) break;
       perFisso = v; dallaForm = null; vai('mappa'); togliPin();
@@ -2027,9 +2101,9 @@ document.addEventListener('click', e => {
       if (pins[id]) { pins[id].scelto = id; pins[id].openPopup(); }
       break;
     }
-    case 'search': ricercaAperta = $('#searchBox').hidden; aggiornaRicerca(); mappa.invalidateSize(); break;
+    case 'search': svuotaRisultati(); ricercaAperta = $('#searchBox').hidden; aggiornaRicerca(); mappa.invalidateSize(); break;
     case 'mapday': giornoMappa = v; disegnaMappa(); break;
-    case 'expand': aperte.has(id) ? aperte.delete(id) : aperte.add(id); disegnaAgenda(); break;
+    case 'expand': aperte.has(id) ? aperte.delete(id) : aperte.add(id); disegnaAgenda(); if (aperte.has(id)) completaQuest(trova(id)); break;
     case 'weekday': b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); break;
     case 'delserie':
       if (sicuro()) { const s = trova(id).serie; S.quests = S.quests.filter(q => q.serie !== s || q.stato === 'completata'); salva(); disegna(); avviso('Serie eliminata'); }
@@ -2116,7 +2190,8 @@ document.addEventListener('change', e => {
     if (e.target.checked && /acqua|bicchier/i.test($('#qTitolo').value)) $('#qAcqua').checked = true;
   }
 });
-document.addEventListener('input', e => { if (e.target.id === 'qLat' || e.target.id === 'qLng') anteprimaXP(); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'addr' && !e.target.value.trim()) svuotaRisultati(); if (e.target.id === 'qLat' || e.target.id === 'qLng') anteprimaXP(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudi(); });
 
 // Ogni secondo: aggiorna i timer e controlla le scadenze

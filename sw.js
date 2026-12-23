@@ -1,6 +1,6 @@
 // Salva solo i file dell'app (mai mappe o Nominatim) per aprirla offline.
 const PREFISSO = 'questlog|' + self.registration.scope + '|';   // non tocca le cache di altri repo
-const CACHE = PREFISSO + '4c5c9158';
+const CACHE = PREFISSO + 'b506b97e';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
