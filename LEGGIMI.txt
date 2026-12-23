@@ -1,0 +1,10 @@
+QUEST LOG - come provarlo
+
+Sul computer:  apri un terminale in questa cartella e scrivi
+    python3 -m http.server 8000
+poi apri http://localhost:8000
+
+Sul telefono (per installarla e usare il GPS) serve un indirizzo https.
+Gratis: carica questi file su GitHub Pages, poi "Aggiungi a schermata Home".
+
+Aprendo index.html con un doppio clic l'app funziona, ma la mappa resta schematica.
